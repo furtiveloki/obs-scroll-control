@@ -1,34 +1,64 @@
 # OBS Scroll Control
 
 ## Description
-This is a small script that allows you to load a text file into a text source in OBS. Once the file is loaded you can use hotkeys to start/stop the scrolling of the text or increase and decrease the speed that text scrolls at.
+
+This is a small script that allows you to load a text file into a text source in OBS to create a form of teleprompter while recording content. Once the file is loaded you can use hotkeys to start/stop the scrolling of the text or increase and decrease the speed that text scrolls at.
 
 ![Scrolling text video](assets/scrolling-text.mp4){width=75%}
 
 ## Installation
-Make sure that you have [Python installed](https://realpython.com/installing-python/) somewhere on your computer and set the Python path in `Tools > Scripts > Python Settings`. 
-Download the `scroll_control.py` file to a location of your choosing. 
 
+Make sure that you have [Python installed](https://realpython.com/installing-python/) somewhere on your computer and set the Python path in `Tools > Scripts > Python Settings`.
+
+Download the `scroll_control.py` file to a location of your choosing. In OBS, go to `Tools > Scripts > Scripts` and add (+ button) `scroll_control.py` to the Loaded Scripts. If both Python and the script are working you will see the options in the screenshot below.
 
 ## Usage
-Having added the script to OBS
 
-![Alt text](assets/scrolling-options.png "Scrolling text options")
+### OBS Scene / Source set up
 
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+In your chosen scene add a Text(GDI+) source. Set this source as you wish to give you a box that will provide a teleprompter style view or however you want to use your scrolling box. You need to give your text source large depth. Most of this will be hidden by the filter, but is required to enable scrolling.
+
+![Screenshot of example config for Text source](assets/text-source-config.png "Text Source configuration")
+
+Add a Scroll filter to your text source. Set the height to be the area that you want to see the text in on your scene.
+
+![Screenshot of example config for Text filter](assets/text-filter-config.png "Text Filter configuration")
+
+### Source configuration
+
+Having added the script to OBS you will have these options available for the script.
+
+![Screenshot of config for the scroll control script](assets/scrolling-options.png "Scrolling text options")
+
+The `Script Path` is a file browser that allows you to load a text file containing the script that you would like to display in your text source to read while recording.
+
+`Update scroll speed` sets the default scroll speed. Higher numbers means faster. Lower means slower. A speed of zero will prevent the text from scrolling.
+
+`Text Source` is the name of the source that will display your loaded text.
+
+### Hotkey configuration
+
+You can find the hotkey configuration under `File > Settings > Hotkeys`
+
+![Screenshot of config for the scroll control hotkeys](assets/hotkey-options.png "Scrolling hotkey options")
+
+`Toggle Scroll` stops and starts the text scrolling.
 
 ## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+
+Join my discord server <https://discord.gg/uXRb7ARDeM>
 
 ## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+
+Thoughts for additions.
+
+* change the script to allow scrolling from top to bottom rather than bottom to top.
+* create a configuration item to enable selection of the filter in the text source. (missing functionality in Python libraries)
 
 ## Contributing
-Always welcome to improvement suggestions. 
 
+Always welcome to improvement suggestions.
 
 ## License
-For open source projects, say how it is licensed.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Provided under MIT Licence 2025
