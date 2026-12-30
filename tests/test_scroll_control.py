@@ -46,6 +46,12 @@ class SpeedTests(ScriptTestCase):
         self.configure(speed=50)
         self.assertEqual(self.filter.speed_y, 50)
 
+    def test_default_speed_is_100(self):
+        settings = Data({"source": "Prompter"})
+        self.script.script_defaults(settings)
+        self.script.script_update(settings)
+        self.assertEqual(self.filter.speed_y, 100)
+
     def test_hotkeys_change_the_speed_by_ten(self):
         self.configure(speed=50)
         self.script.increase_speed(True)

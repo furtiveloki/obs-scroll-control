@@ -56,7 +56,7 @@ Go back to `Tools > Scripts`, select `scroll_control.py` and set its options:
 | Option | What it does |
 | --- | --- |
 | **Script Path** | The `.txt` file containing the words you want to read, saved as UTF-8. |
-| **Update scroll speed** | The scroll speed, from 1 to 1000. Higher is faster. Try 50 to start with. |
+| **Update scroll speed** | The scroll speed, from 1 to 1000. Higher is faster. The default is 100. |
 | **Text Source** | The text source you added in step 1. |
 | **Load Script** | Loads the file into the text source. Click it again whenever you edit the file. |
 

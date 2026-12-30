@@ -122,6 +122,9 @@ def script_properties():
     obs.obs_properties_add_button(props, "button", "Load Script", load_scriptfile)
     return props
 
+def script_defaults(settings):
+    obs.obs_data_set_default_int(settings, "scroll_speed", 100)
+
 # set up for hotkeys when loading the script
 def script_load(settings):
     global hotkey_toggle, hotkey_increase, hotkey_decrease
