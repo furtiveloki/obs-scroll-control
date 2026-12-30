@@ -1,0 +1,84 @@
+import importlib
+import os
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.dirname(HERE)]
+
+from fake_obspython import Data, FakeObs, ScrollFilter, Source  # noqa: E402
+
+
+class ScriptTestCase(unittest.TestCase):
+    def setUp(self):
+        self.obs = FakeObs()
+        sys.modules["obspython"] = self.obs
+        self.addCleanup(sys.modules.pop, "obspython", None)
+        sys.modules.pop("scroll_control", None)
+        self.script = importlib.import_module("scroll_control")
+
+        self.filter = ScrollFilter()
+        self.source = self.obs.add_source(Source("Prompter", [self.filter]))
+
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = os.path.join(folder.name, "prompter.txt")
+
+    def tearDown(self):
+        self.assertEqual(self.obs.leaked(), [], "OBS references were not released")
+
+    def write(self, content):
+        with open(self.path, "wb") as file:
+            file.write(content)
+
+    def configure(self, speed=50, source="Prompter"):
+        self.script.script_update(
+            Data({"script_path": self.path, "scroll_speed": speed, "source": source})
+        )
+
+    def load_text(self):
+        self.script.load_scriptfile(None, None)
+
+
+class SpeedTests(ScriptTestCase):
+    def test_settings_apply_the_speed(self):
+        self.configure(speed=50)
+        self.assertEqual(self.filter.speed_y, 50)
+
+    def test_hotkeys_change_the_speed_by_ten(self):
+        self.configure(speed=50)
+        self.script.increase_speed(True)
+        self.assertEqual(self.filter.speed_y, 60)
+        self.script.decrease_speed(True)
+        self.assertEqual(self.filter.speed_y, 50)
+
+    def test_releasing_a_hotkey_does_nothing(self):
+        self.configure(speed=50)
+        self.script.increase_speed(False)
+        self.script.decrease_speed(False)
+        self.script.toggle_scroll(False)
+        self.assertEqual(self.filter.speed_y, 50)
+
+    def test_toggling_twice_resumes_at_the_same_speed(self):
+        self.configure(speed=50)
+        self.script.toggle_scroll(True)
+        self.script.toggle_scroll(True)
+        self.assertEqual(self.filter.speed_y, 50)
+
+    def test_missing_source_or_filter_is_ignored(self):
+        self.configure(source="Missing")
+        self.obs.add_source(Source("No filter"))
+        self.configure(source="No filter")
+
+
+class LoadTextTests(ScriptTestCase):
+    def test_loads_the_file_into_the_source(self):
+        self.write(b"Hello")
+        self.configure()
+        self.load_text()
+        self.assertEqual(self.source.settings.values["text"], "Hello")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -108,6 +108,12 @@ Ideas for future versions:
 
 Suggestions and pull requests are welcome. For anything larger than a small fix, please open an issue first.
 
+The tests use Python's built-in `unittest` and a stand-in for OBS, so you don't need OBS or any packages to run them:
+
+```shell
+python -m unittest discover tests
+```
+
 ## Licence
 
 [MIT](LICENCE.txt) © 2025 FurtiveLoki

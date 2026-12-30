@@ -1,0 +1,119 @@
+"""A minimal stand-in for OBS's obspython module, so the script runs without OBS.
+
+It counts references to sources, filters and data objects, so tests can check
+that everything the script acquires is released. The Scroll filter copies one
+behaviour from OBS's scroll-filter.c: a vertical speed of exactly 0 resets the
+scroll position.
+"""
+
+LOG_WARNING = 200
+OBS_PATH_FILE = 0
+OBS_COMBO_TYPE_EDITABLE = 1
+OBS_COMBO_FORMAT_STRING = 3
+
+
+class Data:
+    def __init__(self, values=None):
+        self.values = dict(values or {})
+        self.defaults = {}
+        self.refs = 0
+
+
+class Source:
+    def __init__(self, name, filters=()):
+        self.name = name
+        self.settings = Data()
+        self.filters = {f.name: f for f in filters}
+        self.refs = 0
+
+    def updated(self):
+        pass
+
+
+class ScrollFilter(Source):
+    def __init__(self, name="Scroll"):
+        super().__init__(name)
+        self.offset_y = 0.0
+
+    @property
+    def speed_y(self):
+        return self.settings.values.get("speed_y", 0)
+
+    def updated(self):
+        if self.speed_y == 0:
+            self.offset_y = 0.0
+
+
+class FakeObs:
+    LOG_WARNING = LOG_WARNING
+    OBS_PATH_FILE = OBS_PATH_FILE
+    OBS_COMBO_TYPE_EDITABLE = OBS_COMBO_TYPE_EDITABLE
+    OBS_COMBO_FORMAT_STRING = OBS_COMBO_FORMAT_STRING
+
+    def __init__(self):
+        self.sources = {}
+        self.logs = []
+        self.acquired = []
+
+    def add_source(self, source):
+        self.sources[source.name] = source
+        return source
+
+    def leaked(self):
+        return [item for item in self.acquired if item.refs != 0]
+
+    def _acquire(self, item):
+        if item is not None:
+            item.refs += 1
+            self.acquired.append(item)
+        return item
+
+    @staticmethod
+    def _release(item):
+        item.refs -= 1
+
+    # Sources
+    def obs_get_source_by_name(self, name):
+        return self._acquire(self.sources.get(name))
+
+    def obs_source_get_filter_by_name(self, source, name):
+        return self._acquire(source.filters.get(name))
+
+    def obs_source_get_settings(self, source):
+        return self._acquire(source.settings)
+
+    def obs_source_update(self, source, settings):
+        source.settings.values.update(settings.values)
+        source.updated()
+
+    def obs_source_release(self, source):
+        self._release(source)
+
+    # Data
+    def obs_data_create(self):
+        return self._acquire(Data())
+
+    def obs_data_release(self, data):
+        self._release(data)
+
+    def obs_data_set_string(self, data, key, value):
+        data.values[key] = value
+
+    def obs_data_set_int(self, data, key, value):
+        data.values[key] = int(value)
+
+    def obs_data_set_double(self, data, key, value):
+        data.values[key] = float(value)
+
+    def obs_data_set_default_int(self, data, key, value):
+        data.defaults[key] = int(value)
+
+    def obs_data_get_string(self, data, key):
+        return data.values.get(key, data.defaults.get(key, ""))
+
+    def obs_data_get_int(self, data, key):
+        return int(data.values.get(key, data.defaults.get(key, 0)))
+
+    # Logging
+    def script_log(self, level, message):
+        self.logs.append((level, message))
