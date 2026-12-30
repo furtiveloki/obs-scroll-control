@@ -32,7 +32,7 @@ def update_text():
     source = obs.obs_get_source_by_name(source_name)
     if source is not None:
         try:
-            with open(file_path, 'r') as file:
+            with open(file_path, 'r', encoding='utf-8-sig') as file:
                 text = file.read()
             # Only update the source if the content has changed
             if previous_content != text:
@@ -46,6 +46,8 @@ def update_text():
 
         except OSError as error:
             obs.script_log(obs.LOG_WARNING, f"Could not read {file_path}: {error.strerror}")
+        except UnicodeDecodeError:
+            obs.script_log(obs.LOG_WARNING, f"Could not read {file_path}: save the file as UTF-8 and try again")
         finally:
             obs.obs_source_release(source)
 

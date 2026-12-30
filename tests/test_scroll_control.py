@@ -93,6 +93,23 @@ class LoadTextTests(ScriptTestCase):
         self.load_text()
         self.assertEqual(self.source.settings.values["text"], "Hello")
 
+    def test_reads_utf8_whatever_the_system_encoding(self):
+        text = "It\u2019s a caf\u00e9"
+        for encoding in ("utf-8", "utf-8-sig"):
+            with self.subTest(encoding=encoding):
+                self.write(text.encode(encoding))
+                self.configure()
+                self.load_text()
+                self.assertEqual(self.source.settings.values["text"], text)
+
+    def test_file_that_is_not_utf8_is_logged(self):
+        self.write("caf\u00e9".encode("cp1252"))
+        self.configure()
+        self.load_text()
+        self.assertEqual(len(self.obs.logs), 1)
+        self.assertIn("UTF-8", self.obs.logs[0][1])
+        self.assertNotIn("text", self.source.settings.values)
+
     def test_missing_file_is_logged(self):
         self.configure()
         self.load_text()
