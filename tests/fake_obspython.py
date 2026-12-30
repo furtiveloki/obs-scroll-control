@@ -1,9 +1,12 @@
 """A minimal stand-in for OBS's obspython module, so the script runs without OBS.
 
 It counts references to sources, filters and data objects, so tests can check
-that everything the script acquires is released. The Scroll filter copies one
-behaviour from OBS's scroll-filter.c: a vertical speed of exactly 0 resets the
-scroll position.
+that everything the script acquires is released. It also copies two behaviours
+from the OBS source code:
+
+- obs-source.c: updates to a video source or filter wait for the next frame, so
+  only the last of several quick updates takes effect. Call tick() for a frame.
+- scroll-filter.c: a vertical speed of exactly 0 resets the scroll position.
 """
 
 LOG_WARNING = 200
@@ -54,6 +57,13 @@ class FakeObs:
         self.sources = {}
         self.logs = []
         self.acquired = []
+        self.pending = []
+
+    def tick(self):
+        """Render one video frame."""
+        pending, self.pending = self.pending, []
+        for source in pending:
+            source.updated()
 
     def add_source(self, source):
         self.sources[source.name] = source
@@ -84,7 +94,7 @@ class FakeObs:
 
     def obs_source_update(self, source, settings):
         source.settings.values.update(settings.values)
-        source.updated()
+        self.pending.append(source)
 
     def obs_source_release(self, source):
         self._release(source)

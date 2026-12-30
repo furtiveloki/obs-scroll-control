@@ -76,6 +76,7 @@ class SpeedTests(ScriptTestCase):
         self.configure(speed=50)
         self.filter.offset_y = 0.5
         self.script.toggle_scroll(True)
+        self.obs.tick()
         self.assertEqual(self.filter.offset_y, 0.5)
         self.assertLess(abs(self.filter.speed_y), 0.001)
 
@@ -91,6 +92,7 @@ class SpeedTests(ScriptTestCase):
         self.configure(speed=10)
         self.filter.offset_y = 0.5
         self.script.decrease_speed(True)
+        self.obs.tick()
         self.assertEqual(self.filter.offset_y, 0.5)
         self.assertLess(abs(self.filter.speed_y), 0.001)
 
