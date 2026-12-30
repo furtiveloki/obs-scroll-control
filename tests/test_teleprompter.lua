@@ -219,6 +219,14 @@ local tests = {
         equal(t.label.settings.text, "1000 px/s")
         t.close()
     end },
+    { "the overlay's box is solid and contrasts with the text", function()
+        local t = setup({ color = 0xFFFFFFFF })
+        local box = t.obs.children[3]
+        equal(box.settings.color, 0xFF141414)
+        t.change({ color = 0xFF000000 })
+        equal(box.settings.color, 0xFFEBEBEB)
+        t.close()
+    end },
     { "the overlay is only redrawn when it changes", function()
         local t = setup({ speed = 50 })
         t.press("teleprompter_toggle")

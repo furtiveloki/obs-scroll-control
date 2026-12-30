@@ -118,13 +118,11 @@ local function label_settings(settings, speed)
     return label, table.concat({ text, face, color }, "\n")
 end
 
-local function create_label_box()
-    local settings = obs.obs_data_create()
-    obs.obs_data_set_int(settings, "color", 0xC0000000) -- mostly opaque black
-    obs.obs_data_set_int(settings, "width", LABEL_BOX_SIZE)
-    obs.obs_data_set_int(settings, "height", LABEL_BOX_SIZE)
-    local box = obs.obs_source_create_private("color_source_v3", "Teleprompter speed box", settings)
-    obs.obs_data_release(settings)
+local function label_box_settings(settings)
+    local box = obs.obs_data_create()
+    obs.obs_data_set_int(box, "color", suggest_background(obs.obs_data_get_int(settings, "color")))
+    obs.obs_data_set_int(box, "width", LABEL_BOX_SIZE)
+    obs.obs_data_set_int(box, "height", LABEL_BOX_SIZE)
     return box
 end
 
@@ -244,7 +242,10 @@ info.create = function(settings, source)
     prompter.label = obs.obs_source_create_private("text_ft2_source_v2", "Teleprompter speed", label)
     prompter.label_key = label_key
     obs.obs_data_release(label)
-    prompter.label_box = create_label_box()
+
+    local box = label_box_settings(settings)
+    prompter.label_box = obs.obs_source_create_private("color_source_v3", "Teleprompter speed box", box)
+    obs.obs_data_release(box)
     prompters[prompter] = true
     return prompter
 end
@@ -275,7 +276,10 @@ info.update = function(prompter, settings)
 
     local label, label_key = label_settings(settings, prompter.speed)
     if label_key ~= prompter.label_key then
+        local box = label_box_settings(settings)
         obs.obs_source_update(prompter.label, label)
+        obs.obs_source_update(prompter.label_box, box)
+        obs.obs_data_release(box)
         prompter.label_key = label_key
     end
     obs.obs_data_release(label)
@@ -297,7 +301,7 @@ local function draw_source(source, x, y, scale_x, scale_y)
     obs.gs_matrix_pop()
 end
 
--- Draw the speed on a dark box in the top right corner
+-- Draw the speed on a solid box in the top right corner
 local function draw_label(prompter)
     local width = obs.obs_source_get_width(prompter.label)
     local height = obs.obs_source_get_height(prompter.label)
