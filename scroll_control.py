@@ -1,6 +1,4 @@
 import obspython as obs
-import os
-import importlib.util
 
 # === CONFIGURATION ===
 file_path = ""
