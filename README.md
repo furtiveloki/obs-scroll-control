@@ -12,12 +12,12 @@ https://github.com/user-attachments/assets/134145ae-882b-4508-beda-d939d56ea1e0
 ## Requirements
 
 - [OBS Studio](https://obsproject.com/) with a text source. The steps below use **Text (GDI+)**, which is Windows only. The script also lists **Text (FreeType 2)** sources.
-- [Python 3](https://www.python.org/downloads/), matching the architecture of OBS (64-bit for a 64-bit OBS). The [OBS scripting documentation](https://docs.obsproject.com/scripting) covers Python support in more detail.
+- [Python 3.12](https://www.python.org/downloads/), matching the architecture of OBS (64-bit for a 64-bit OBS). OBS 32.2.2 supports Python 3.6 to 3.12 and **can't use 3.13 or later**, so the latest version of Python won't work. You can install 3.12 alongside a newer version.
 
 ## Installation
 
-1. Install Python, if you don't have it already.
-2. In OBS, go to `Tools > Scripts > Python Settings` and select the folder Python is installed in.
+1. Install Python 3.12, if you don't have a supported version already.
+2. In OBS, go to `Tools > Scripts > Python Settings` and select the folder Python is installed in. On Windows, that's the folder containing `python312.dll`.
 3. Download [`scroll_control.py`](scroll_control.py) and save it somewhere permanent. OBS loads it from there each time it starts.
 4. In `Tools > Scripts > Scripts`, click **+** and add `scroll_control.py`.
 
@@ -85,7 +85,10 @@ The screenshot was taken before **Return Scroll to Top** was added.
 
 ### The script's options don't appear
 
-Check that `Tools > Scripts > Python Settings` points to your Python folder, and that Python and OBS are both 64-bit. Errors are shown in `Tools > Scripts > Script Log`.
+- Check that your Python version is one OBS supports. See [Requirements](#requirements).
+- Check that `Tools > Scripts > Python Settings` points to your Python folder and shows a loaded Python version.
+- Check that Python and OBS are both 64-bit.
+- Look for errors in `Tools > Scripts > Script Log`.
 
 ### Nothing scrolls
 
