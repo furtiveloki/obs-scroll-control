@@ -5,7 +5,6 @@ import importlib.util
 # === CONFIGURATION ===
 file_path = ""
 source_name = ""
-previous_content = ""
 scroll_filter_name = "Scroll" 
 
 # OBS's scroll filter jumps back to the top when its speed is exactly 0, so
@@ -27,22 +26,16 @@ hotkey_decrease = None
 def update_text():
     global file_path
     global source_name
-    global previous_content
 
     source = obs.obs_get_source_by_name(source_name)
     if source is not None:
         try:
             with open(file_path, 'r', encoding='utf-8-sig') as file:
                 text = file.read()
-            # Only update the source if the content has changed
-            if previous_content != text:
-                settings = obs.obs_data_create()
-                obs.obs_data_set_string(settings, "text", text)
-                obs.obs_source_update(source, settings)
-                obs.obs_data_release(settings)
-
-                # Update the previous content
-                previous_content = text
+            settings = obs.obs_data_create()
+            obs.obs_data_set_string(settings, "text", text)
+            obs.obs_source_update(source, settings)
+            obs.obs_data_release(settings)
 
         except OSError as error:
             obs.script_log(obs.LOG_WARNING, f"Could not read {file_path}: {error.strerror}")

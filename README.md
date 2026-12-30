@@ -92,7 +92,6 @@ Check that `Tools > Scripts > Python Settings` points to your Python folder, and
 
 - Untick **Read from file** in the text source's properties.
 - Look in `Tools > Scripts > Script Log` for a warning that the file couldn't be read. If it says so, save the file as UTF-8.
-- If you've just chosen a different text source, reload the script from `Tools > Scripts`, then click **Load Script** again.
 
 ## Support
 

@@ -107,6 +107,15 @@ class LoadTextTests(ScriptTestCase):
         self.load_text()
         self.assertEqual(self.source.settings.values["text"], "Hello")
 
+    def test_loads_unchanged_text_into_a_different_source(self):
+        self.write(b"Hello")
+        self.configure()
+        self.load_text()
+        other = self.obs.add_source(Source("Other", [ScrollFilter()]))
+        self.configure(source="Other")
+        self.load_text()
+        self.assertEqual(other.settings.values.get("text"), "Hello")
+
     def test_reads_utf8_whatever_the_system_encoding(self):
         text = "It\u2019s a caf\u00e9"
         for encoding in ("utf-8", "utf-8-sig"):
