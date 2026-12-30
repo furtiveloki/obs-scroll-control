@@ -62,8 +62,6 @@ Go back to `Tools > Scripts`, select `scroll_control.py` and set its options:
 
 ![Script options for path, scroll speed and text source, with the Load Script button](assets/scrolling-options.png "Script options")
 
-The screenshot shows an earlier label for **Scroll speed**.
-
 ### 4. Set the hotkeys
 
 Go to `File > Settings > Hotkeys` and choose keys for these actions. They have no keys assigned by default.
@@ -77,9 +75,7 @@ Go to `File > Settings > Hotkeys` and choose keys for these actions. They have n
 
 Speed changes made with hotkeys aren't saved. The speed in the script's options applies again when OBS restarts.
 
-![Hotkey settings for toggle, increase and decrease scroll speed](assets/hotkey-options.png "Hotkey configuration")
-
-The screenshot was taken before **Return Scroll to Top** was added.
+![Hotkey settings for toggle, increase, decrease and return to top](assets/hotkey-options.png "Hotkey configuration")
 
 ## Troubleshooting
 
