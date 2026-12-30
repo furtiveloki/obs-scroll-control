@@ -60,8 +60,6 @@ Go back to `Tools > Scripts`, select `scroll_control.py` and set its options:
 
 ![Script options, including scroll speed and text source](assets/scrolling-options.png "Script options")
 
-The screenshot shows version 1. **Script Path** and **Load Script** were removed in version 2, because the text source now chooses the file.
-
 ### 4. Set the hotkeys
 
 Go to `File > Settings > Hotkeys` and choose keys for these actions. They have no keys assigned by default.
