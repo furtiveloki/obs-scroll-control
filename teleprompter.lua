@@ -301,14 +301,15 @@ local function draw_source(source, x, y, scale_x, scale_y)
     obs.gs_matrix_pop()
 end
 
--- Draw the speed on a solid box in the top right corner
+-- Draw the speed on a solid box in the bottom right corner. People read near the
+-- top or middle, so text scrolls clear of the box before they get to it.
 local function draw_label(prompter)
     local width = obs.obs_source_get_width(prompter.label)
     local height = obs.obs_source_get_height(prompter.label)
     local box_width, box_height = width + 2 * LABEL_PADDING, height + 2 * LABEL_PADDING
-    local x = prompter.width - box_width
-    draw_source(prompter.label_box, x, 0, box_width / LABEL_BOX_SIZE, box_height / LABEL_BOX_SIZE)
-    draw_source(prompter.label, x + LABEL_PADDING, LABEL_PADDING)
+    local x, y = prompter.width - box_width, prompter.height - box_height
+    draw_source(prompter.label_box, x, y, box_width / LABEL_BOX_SIZE, box_height / LABEL_BOX_SIZE)
+    draw_source(prompter.label, x + LABEL_PADDING, y + LABEL_PADDING)
 end
 
 -- Draw only the visible part of the text into a texture. Drawing the whole text

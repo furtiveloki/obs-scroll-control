@@ -82,6 +82,18 @@ local function new_fake_obs()
     obs.obs_property_set_modified_callback = function(property, callback) property.modified = callback end
     obs.obs_enter_graphics = function() end
     obs.obs_leave_graphics = function() end
+    -- Drawing: record where each source is drawn, and ignore the rest
+    obs.drawn = {}
+    obs.obs_source_get_width = function() return 120 end
+    obs.gs_matrix_translate3f = function(x, y) obs.position = { x, y } end
+    obs.obs_source_video_render = function(source) obs.drawn[source] = obs.position end
+    obs.gs_texrender_begin = function() return true end
+    for _, name in ipairs({ "gs_texrender_create", "gs_texrender_reset", "gs_texrender_end",
+        "gs_texrender_get_texture", "gs_texrender_destroy", "gs_blend_state_push", "gs_blend_state_pop",
+        "gs_blend_function_separate", "gs_clear", "gs_ortho", "gs_matrix_push", "gs_matrix_pop",
+        "gs_matrix_scale3f", "vec4", "vec4_set" }) do
+        obs[name] = function() end
+    end
     return obs
 end
 
@@ -225,6 +237,22 @@ local tests = {
         equal(box.settings.color, 0xFF141414)
         t.change({ color = 0xFF000000 })
         equal(box.settings.color, 0xFFEBEBEB)
+        t.close()
+    end },
+    { "the overlay sits in the bottom right corner, away from the line being read", function()
+        local t = setup({ width = 800, height = 600 })
+        local box = t.obs.children[3]
+        t.label.height = 40
+        t.obs.info.video_render(t.prompter)
+        -- The box is the size of the label, 120 by 40, plus 10 of padding on each side
+        equal(table.concat(t.obs.drawn[box], " "), "660 540")
+        equal(table.concat(t.obs.drawn[t.label], " "), "670 550")
+        t.close()
+    end },
+    { "a hidden overlay isn't drawn", function()
+        local t = setup({ show_speed = false })
+        t.obs.info.video_render(t.prompter)
+        equal(t.obs.drawn[t.label], nil)
         t.close()
     end },
     { "the overlay is only redrawn when it changes", function()
