@@ -220,6 +220,28 @@ local tests = {
         equal(t.prompter.show_speed, true)
         t.close()
     end },
+    { "the background is transparent by default", function()
+        local t = setup({ background_color = 0xFF0000FF })
+        equal(table.concat(t.prompter.background, " "), "0 0 0 0")
+        t.close()
+    end },
+    { "the background uses the chosen colour and opacity", function()
+        -- OBS stores colours as alpha, blue, green, red
+        local t = setup({ background = true, background_color = 0xFF0033FF })
+        equal(table.concat(t.prompter.background, " "), "1 0.2 0 1")
+        t.change({ background_opacity = 50 })
+        equal(table.concat(t.prompter.background, " "), "0.5 0.1 0 0.5")
+        t.change({ background = false })
+        equal(table.concat(t.prompter.background, " "), "0 0 0 0")
+        t.close()
+    end },
+    { "out of range opacities from outside are limited", function()
+        local t = setup({ background = true, background_color = 0xFFFFFFFF, background_opacity = 500 })
+        equal(table.concat(t.prompter.background, " "), "1 1 1 1")
+        t.change({ background_opacity = -5 })
+        equal(table.concat(t.prompter.background, " "), "0 0 0 0")
+        t.close()
+    end },
     { "releasing a hotkey does nothing", function()
         local t = setup({ speed = 50 })
         for _, hotkey in pairs(t.obs.hotkeys) do hotkey.press(false) end

@@ -18,8 +18,12 @@ local prompters = {} -- every Teleprompter source that currently exists
 
 -- === SCROLLING ===
 
+local function limit(value, highest)
+    return math.max(0, math.min(highest, value))
+end
+
 local function limit_speed(speed)
-    return math.max(0, math.min(MAX_SPEED, speed))
+    return limit(speed, MAX_SPEED)
 end
 
 -- The new scroll position, in pixels from the top of the text
@@ -84,6 +88,18 @@ local function create_label_box()
     return box
 end
 
+-- The background's red, green, blue and alpha, from 0 to 1. The colours are
+-- multiplied by the alpha, to match how the rest of the texture is blended.
+local function read_background(settings)
+    if not obs.obs_data_get_bool(settings, "background") then return { 0, 0, 0, 0 } end
+    local color = obs.obs_data_get_int(settings, "background_color")
+    local alpha = limit(obs.obs_data_get_int(settings, "background_opacity"), 100) / 100
+    local function channel(position) -- OBS keeps red in the lowest byte
+        return math.floor(color / 256 ^ position) % 256 / 255 * alpha
+    end
+    return { channel(0), channel(1), channel(2), alpha }
+end
+
 local function read_settings(prompter, settings)
     prompter.speed = limit_speed(obs.obs_data_get_double(settings, "speed"))
     prompter.paused = obs.obs_data_get_bool(settings, "paused")
@@ -92,6 +108,7 @@ local function read_settings(prompter, settings)
     prompter.height = obs.obs_data_get_int(settings, "height")
     prompter.file = obs.obs_data_get_string(settings, "file")
     prompter.show_speed = obs.obs_data_get_bool(settings, "show_speed")
+    prompter.background = read_background(settings)
 end
 
 local info = {
@@ -110,6 +127,9 @@ info.get_defaults = function(settings)
     obs.obs_data_set_default_obj(settings, "font", font)
     obs.obs_data_release(font)
     obs.obs_data_set_default_int(settings, "color", 0xFFFFFFFF)
+    obs.obs_data_set_default_bool(settings, "background", false)
+    obs.obs_data_set_default_int(settings, "background_color", 0xFF000000)
+    obs.obs_data_set_default_int(settings, "background_opacity", 100)
     obs.obs_data_set_default_int(settings, "width", 1500)
     obs.obs_data_set_default_int(settings, "height", 600)
     obs.obs_data_set_default_double(settings, "speed", 100)
@@ -121,7 +141,14 @@ info.get_properties = function()
     local props = obs.obs_properties_create()
     obs.obs_properties_add_path(props, "file", "Text file (UTF-8)", obs.OBS_PATH_FILE, "Text (*.txt)", nil)
     obs.obs_properties_add_font(props, "font", "Font")
-    obs.obs_properties_add_color(props, "color", "Colour")
+    obs.obs_properties_add_color(props, "color", "Text colour")
+
+    -- A group with its own checkbox: unticked means transparent
+    local background = obs.obs_properties_create()
+    obs.obs_properties_add_color(background, "background_color", "Colour")
+    obs.obs_properties_add_int_slider(background, "background_opacity", "Opacity (%)", 0, 100, 1)
+    obs.obs_properties_add_group(props, "background", "Background", obs.OBS_GROUP_CHECKABLE, background)
+
     obs.obs_properties_add_int(props, "width", "Width", 100, 4096, 1)
     obs.obs_properties_add_int(props, "height", "Height", 100, 4096, 1)
     obs.obs_properties_add_float_slider(props, "speed", "Speed (pixels per second)", 0, MAX_SPEED, 1)
@@ -209,9 +236,9 @@ end
 -- Draw only the visible part of the text into a texture. Drawing the whole text
 -- would limit its length, because graphics cards limit a texture's height.
 local function draw_visible_text(prompter)
-    local clear = obs.vec4()
-    obs.vec4_zero(clear)
-    obs.gs_clear(obs.GS_CLEAR_COLOR, clear, 0, 0)
+    local background = obs.vec4()
+    obs.vec4_set(background, unpack(prompter.background))
+    obs.gs_clear(obs.GS_CLEAR_COLOR, background, 0, 0)
     obs.gs_ortho(0, prompter.width, 0, prompter.height, -100, 100)
 
     local text_height = obs.obs_source_get_height(prompter.text)
