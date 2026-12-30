@@ -114,6 +114,26 @@ class FakeObs:
     def obs_data_get_int(self, data, key):
         return int(data.values.get(key, data.defaults.get(key, 0)))
 
+    # Properties
+    def obs_properties_create(self):
+        return {}
+
+    def obs_properties_add_path(self, props, name, label, *_):
+        props[name] = label
+
+    def obs_properties_add_int(self, props, name, label, *_):
+        props[name] = label
+
+    def obs_properties_add_list(self, props, name, label, *_):
+        props[name] = label
+        return []
+
+    def obs_properties_add_button(self, props, name, label, _callback):
+        props[name] = label
+
+    def obs_enum_sources(self):
+        return None
+
     # Logging
     def script_log(self, level, message):
         self.logs.append((level, message))

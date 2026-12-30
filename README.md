@@ -56,11 +56,13 @@ Go back to `Tools > Scripts`, select `scroll_control.py` and set its options:
 | Option | What it does |
 | --- | --- |
 | **Script Path** | The `.txt` file containing the words you want to read, saved as UTF-8. |
-| **Update scroll speed** | The scroll speed, from 1 to 1000. Higher is faster. The default is 100. |
+| **Scroll speed** | The scroll speed in pixels per second, from 1 to 1000. The default is 100. |
 | **Text Source** | The text source you added in step 1. |
 | **Load Script** | Loads the file into the text source. Click it again whenever you edit the file. |
 
 ![Script options for path, scroll speed and text source, with the Load Script button](assets/scrolling-options.png "Script options")
+
+The screenshot shows an earlier label for **Scroll speed**.
 
 ### 4. Set the hotkeys
 
@@ -69,8 +71,8 @@ Go to `File > Settings > Hotkeys` and choose keys for these actions. They have n
 | Hotkey | What it does |
 | --- | --- |
 | **Toggle Scroll** | Pauses or resumes scrolling, keeping your place in the text. |
-| **Increase Scroll Speed** | Speeds up scrolling by 10. |
-| **Decrease Scroll Speed** | Slows down scrolling by 10, to a minimum of 0. |
+| **Increase Scroll Speed** | Speeds up scrolling by 10 pixels per second. |
+| **Decrease Scroll Speed** | Slows down scrolling by 10 pixels per second, to a minimum of 0. |
 
 Speed changes made with hotkeys aren't saved. The speed in the script's options applies again when OBS restarts.
 
@@ -86,7 +88,8 @@ Check that `Tools > Scripts > Python Settings` points to your Python folder, and
 
 - Check that the filter is on the text source itself and is called exactly `Scroll`.
 - Check that the right source is selected under **Text Source**.
-- Set the scroll speed again in the script's options, then press the **Toggle Scroll** hotkey in case scrolling is stopped.
+- Press the **Toggle Scroll** hotkey, in case scrolling is paused.
+- Press the **Increase Scroll Speed** hotkey, in case the speed has been lowered to 0.
 
 ### The text doesn't change when I click Load Script
 

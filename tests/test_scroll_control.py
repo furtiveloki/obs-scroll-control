@@ -141,5 +141,11 @@ class LoadTextTests(ScriptTestCase):
         self.assertNotIn("text", self.source.settings.values)
 
 
+class PropertiesTests(ScriptTestCase):
+    def test_speed_label_gives_the_right_unit(self):
+        props = self.script.script_properties()
+        self.assertEqual(props["scroll_speed"], "Scroll speed (pixels per second)")
+
+
 if __name__ == "__main__":
     unittest.main()
