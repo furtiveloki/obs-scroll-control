@@ -44,10 +44,10 @@ def update_text():
                 # Update the previous content
                 previous_content = text
 
-        except ModuleNotFoundError:
-            obs.script_log(obs.LOG_WARNING, f"File not found at path: {file_path}")
-
-        obs.obs_source_release(source)
+        except OSError as error:
+            obs.script_log(obs.LOG_WARNING, f"Could not read {file_path}: {error.strerror}")
+        finally:
+            obs.obs_source_release(source)
 
 def load_scriptfile(props, prop):
     update_text()

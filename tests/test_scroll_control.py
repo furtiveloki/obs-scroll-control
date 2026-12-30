@@ -93,6 +93,13 @@ class LoadTextTests(ScriptTestCase):
         self.load_text()
         self.assertEqual(self.source.settings.values["text"], "Hello")
 
+    def test_missing_file_is_logged(self):
+        self.configure()
+        self.load_text()
+        self.assertEqual(len(self.obs.logs), 1)
+        self.assertIn(self.path, self.obs.logs[0][1])
+        self.assertNotIn("text", self.source.settings.values)
+
 
 if __name__ == "__main__":
     unittest.main()
