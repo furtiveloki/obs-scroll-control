@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # OBS 32.2.2 can't load Python 3.13 or later.
+        # OBS 33.0.3 can't load Python 3.13 or later.
         python-version: ['3.11', '3.12']
 
     steps:
