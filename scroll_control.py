@@ -53,31 +53,33 @@ def set_scroll_speed(speed):
         filter = obs.obs_source_get_filter_by_name(source, scroll_filter_name)
         if filter:
             settings = obs.obs_source_get_settings(filter)
-            obs.obs_data_set_double(settings, "speed_y", speed or STOPPED_SPEED)
+            obs.obs_data_set_double(settings, "speed_y", speed)
             obs.obs_source_update(filter, settings)
             obs.obs_data_release(settings)
             obs.obs_source_release(filter)
         obs.obs_source_release(source)
 
+# Set the filter to the current speed, or stop it if scrolling is paused
+def apply_speed():
+    set_scroll_speed((scroll_speed if is_scrolling else 0) or STOPPED_SPEED)
+
 def toggle_scroll(pressed):
     global is_scrolling
     if pressed:
         is_scrolling = not is_scrolling
-        set_scroll_speed(scroll_speed if is_scrolling else 0)
+        apply_speed()
 
 def increase_speed(pressed):
     global scroll_speed
     if pressed:
         scroll_speed += 10
-        if is_scrolling:
-            set_scroll_speed(scroll_speed)
+        apply_speed()
 
 def decrease_speed(pressed):
     global scroll_speed
     if pressed:
         scroll_speed = max(0, scroll_speed - 10)
-        if is_scrolling:
-            set_scroll_speed(scroll_speed)
+        apply_speed()
 
 # ------------------------------------------------------------
 # === OBS SCRIPT FUNCTIONS ===
@@ -134,7 +136,7 @@ def script_load(settings):
         obs.obs_hotkey_load(hotkey_id, hotkey_array)
         obs.obs_data_array_release(hotkey_array)
 
-    set_scroll_speed(scroll_speed)
+    apply_speed()
 
 # save the hotkeys 
 def script_save(settings):
@@ -156,4 +158,4 @@ def script_update(settings):
     file_path = obs.obs_data_get_string(settings, "script_path")
     scroll_speed = obs.obs_data_get_int(settings, "scroll_speed")
     source_name = obs.obs_data_get_string(settings, "source")
-    set_scroll_speed(scroll_speed if is_scrolling else 0)
+    apply_speed()
