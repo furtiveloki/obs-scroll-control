@@ -1,64 +1,113 @@
 # OBS Scroll Control
 
-## Description
+Turn a text source in OBS Studio into a simple teleprompter: load your script from a text file, then start, stop and change the speed of the scrolling with hotkeys.
 
-This is a small script that allows you to load a text file into a text source in OBS to create a form of teleprompter while recording content. Once the file is loaded you can use hotkeys to start/stop the scrolling of the text or increase and decrease the speed that text scrolls at.
+<!-- GitHub only shows the video player for a bare URL on its own line. -->
+<!-- markdownlint-disable MD034 -->
 
 https://github.com/user-attachments/assets/134145ae-882b-4508-beda-d939d56ea1e0
 
+<!-- markdownlint-enable MD034 -->
+
+## Requirements
+
+- [OBS Studio](https://obsproject.com/) with a text source. The steps below use **Text (GDI+)**, which is Windows only. The script also lists **Text (FreeType 2)** sources.
+- [Python 3](https://www.python.org/downloads/), matching the architecture of OBS (64-bit for a 64-bit OBS). The [OBS scripting documentation](https://docs.obsproject.com/scripting) covers Python support in more detail.
+
 ## Installation
 
-Make sure that you have [Python installed](https://realpython.com/installing-python/) somewhere on your computer and set the Python path in `Tools > Scripts > Python Settings`.
+1. Install Python, if you don't have it already.
+2. In OBS, go to `Tools > Scripts > Python Settings` and select the folder Python is installed in.
+3. Download [`scroll_control.py`](scroll_control.py) and save it somewhere permanent. OBS loads it from there each time it starts.
+4. In `Tools > Scripts > Scripts`, click **+** and add `scroll_control.py`.
 
-Download the `scroll_control.py` file to a location of your choosing. In OBS, go to `Tools > Scripts > Scripts` and add (+ button) `scroll_control.py` to the Loaded Scripts. If both Python and the script are working you will see the options in the screenshot below.
+If Python and the script are both working, the script's options appear when you select it.
 
-## Usage
+## Setup
 
-### OBS Scene / Source set up
+### 1. Add a text source
 
-In your chosen scene add a Text(GDI+) source. Set this source as you wish to give you a box that will provide a teleprompter style view or however you want to use your scrolling box. You need to give your text source large depth. Most of this will be hidden by the filter, but is required to enable scrolling.
+Add a **Text (GDI+)** source to your scene and set it up as follows:
 
-![Screenshot of example config for Text source](assets/text-source-config.png "Text Source configuration")
+- **Read from file:** leave this **unticked**. If it's ticked, OBS reads its own file and ignores the text this script loads.
+- **Use Custom Text Extents:** tick this and set a width, plus a height large enough to hold your whole script. The filter in the next step hides most of it.
+- **Wrap:** tick this so long lines fit the width.
 
-Add a Scroll filter to your text source. Set the height to be the area that you want to see the text in on your scene.
+![Text source properties, showing font, colour, custom text extents and wrap options](assets/text-source-config.png "Text source configuration")
 
-![Screenshot of example config for Text filter](assets/text-filter-config.png "Text Filter configuration")
+The screenshot shows **Read from file** ticked. Untick it when using this script.
 
-### Source configuration
+### 2. Add a Scroll filter
 
-Having added the script to OBS you will have these options available for the script.
+Right-click the text source, choose **Filters**, and add a **Scroll** effect filter.
 
-![Screenshot of config for the scroll control script](assets/scrolling-options.png "Scrolling text options")
+- **Name:** it must be called exactly `Scroll`, including the capital S. The script finds the filter by this name.
+- **Limit Height:** tick this and set the height of the area you want to see in your scene.
+- **Loop:** tick this if you want the text to start again when it reaches the end.
 
-The `Script Path` is a file browser that allows you to load a text file containing the script that you would like to display in your text source to read while recording.
+Leave the speeds alone, because the script sets the vertical speed for you.
 
-`Update scroll speed` sets the default scroll speed. Higher numbers means faster. Lower means slower. A speed of zero will prevent the text from scrolling.
+![Scroll filter settings, with Limit Height and Loop ticked](assets/text-filter-config.png "Scroll filter configuration")
 
-`Text Source` is the name of the source that will display your loaded text.
+### 3. Configure the script
 
-### Hotkey configuration
+Go back to `Tools > Scripts`, select `scroll_control.py` and set its options:
 
-You can find the hotkey configuration under `File > Settings > Hotkeys`
+| Option | What it does |
+| --- | --- |
+| **Script Path** | The `.txt` file containing the words you want to read. |
+| **Update scroll speed** | The scroll speed, from 1 to 1000. Higher is faster. Try 50 to start with. |
+| **Text Source** | The text source you added in step 1. |
+| **Load Script** | Loads the file into the text source. Click it again whenever you edit the file. |
 
-![Screenshot of config for the scroll control hotkeys](assets/hotkey-options.png "Scrolling hotkey options")
+![Script options for path, scroll speed and text source, with the Load Script button](assets/scrolling-options.png "Script options")
 
-`Toggle Scroll` stops and starts the text scrolling.
+### 4. Set the hotkeys
+
+Go to `File > Settings > Hotkeys` and choose keys for these actions. They have no keys assigned by default.
+
+| Hotkey | What it does |
+| --- | --- |
+| **Toggle Scroll** | Stops or starts scrolling. Stopping currently returns the text to the top. |
+| **Increase Scroll Speed** | Speeds up scrolling by 10. |
+| **Decrease Scroll Speed** | Slows down scrolling by 10, to a minimum of 0. |
+
+Speed changes made with hotkeys aren't saved. The speed in the script's options applies again when OBS restarts.
+
+![Hotkey settings for toggle, increase and decrease scroll speed](assets/hotkey-options.png "Hotkey configuration")
+
+## Troubleshooting
+
+### The script's options don't appear
+
+Check that `Tools > Scripts > Python Settings` points to your Python folder, and that Python and OBS are both 64-bit. Errors are shown in `Tools > Scripts > Script Log`.
+
+### Nothing scrolls
+
+- Check that the filter is on the text source itself and is called exactly `Scroll`.
+- Check that the right source is selected under **Text Source**.
+- Set the scroll speed again in the script's options, then press the **Toggle Scroll** hotkey in case scrolling is stopped.
+
+### The text doesn't change when I click Load Script
+
+- Untick **Read from file** in the text source's properties.
+- If you've just chosen a different text source, reload the script from `Tools > Scripts`, then click **Load Script** again.
 
 ## Support
 
-Join my discord server <https://discord.gg/uXRb7ARDeM>
+[Open an issue](https://github.com/furtiveloki/obs-scroll-control/issues) to report a bug or suggest an improvement, or [join the Discord server](https://discord.gg/uXRb7ARDeM) to ask a question.
 
 ## Roadmap
 
-Thoughts for additions.
+Ideas for future versions:
 
-* change the script to allow scrolling from top to bottom rather than bottom to top.
-* create a configuration item to enable selection of the filter in the text source. (missing functionality in Python libraries)
+- Scroll from top to bottom as well as bottom to top.
+- Choose which filter to control, instead of relying on its name. OBS doesn't currently make this easy from Python.
 
 ## Contributing
 
-Always welcome to improvement suggestions.
+Suggestions and pull requests are welcome. For anything larger than a small fix, please open an issue first.
 
-## License
+## Licence
 
-Provided under MIT Licence 2025
+[MIT](LICENCE.txt) © 2025 FurtiveLoki
