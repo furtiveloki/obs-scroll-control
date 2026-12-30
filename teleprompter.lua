@@ -8,6 +8,8 @@ local obs = obslua
 
 local MAX_SPEED = 1000
 local SPEED_STEP = 10
+local MIN_SIZE, MAX_SIZE = 100, 4096 -- FreeType text ignores widths under 100
+local TINT = 0.08 -- how much of the text colour goes into a suggested background
 
 -- The speed overlay, in pixels
 local LABEL_FONT_SIZE = 32
@@ -18,12 +20,12 @@ local prompters = {} -- every Teleprompter source that currently exists
 
 -- === SCROLLING ===
 
-local function limit(value, highest)
-    return math.max(0, math.min(highest, value))
+local function limit(value, lowest, highest)
+    return math.max(lowest, math.min(highest, value))
 end
 
 local function limit_speed(speed)
-    return limit(speed, MAX_SPEED)
+    return limit(speed, 0, MAX_SPEED)
 end
 
 -- The new scroll position, in pixels from the top of the text
@@ -34,26 +36,64 @@ local function advance(offset, distance, text_height, loop)
     return math.min(offset, text_height)
 end
 
+-- === COLOURS ===
+
+-- OBS stores a colour as one number, with red in the lowest byte. These convert
+-- it to and from red, green and blue between 0 and 1.
+local function split_color(color)
+    local function channel(position) return math.floor(color / 256 ^ position) % 256 / 255 end
+    return { channel(0), channel(1), channel(2) }
+end
+
+local function join_color(rgb)
+    local function byte(value) return math.floor(value * 255 + 0.5) end
+    return 0xFF000000 + byte(rgb[3]) * 65536 + byte(rgb[2]) * 256 + byte(rgb[1])
+end
+
+-- Relative luminance and contrast ratio, as defined by WCAG 2
+local function luminance(rgb)
+    local function linear(value)
+        return value <= 0.04045 and value / 12.92 or ((value + 0.055) / 1.055) ^ 2.4
+    end
+    return 0.2126 * linear(rgb[1]) + 0.7152 * linear(rgb[2]) + 0.0722 * linear(rgb[3])
+end
+
+local function contrast(a, b)
+    local light, dark = luminance(a), luminance(b)
+    if light < dark then light, dark = dark, light end
+    return (light + 0.05) / (dark + 0.05)
+end
+
+-- A very dark or very light tint of the text colour, whichever is easier to read
+local function suggest_background(text_color)
+    local text = split_color(text_color)
+    local dark, light = {}, {}
+    for i = 1, 3 do
+        dark[i] = text[i] * TINT
+        light[i] = 1 - TINT + text[i] * TINT
+    end
+    return join_color(contrast(text, dark) >= contrast(text, light) and dark or light)
+end
+
 -- === THE TELEPROMPTER SOURCE ===
 
 -- OBS's FreeType text source works on Windows, macOS and Linux. It also
 -- reloads the file by itself when the file changes.
-local function text_settings(settings)
+local function text_settings(settings, width)
     local text = obs.obs_data_create()
     local font = obs.obs_data_get_obj(settings, "font")
     local color = obs.obs_data_get_int(settings, "color")
     obs.obs_data_set_obj(text, "font", font)
     obs.obs_data_set_int(text, "color1", color)
     obs.obs_data_set_int(text, "color2", color)
-    obs.obs_data_set_int(text, "custom_width", obs.obs_data_get_int(settings, "width"))
+    obs.obs_data_set_int(text, "custom_width", width)
     obs.obs_data_set_bool(text, "word_wrap", true)
     obs.obs_data_set_bool(text, "from_file", true)
     obs.obs_data_set_string(text, "text_file", obs.obs_data_get_string(settings, "file"))
 
     -- Identifies these settings, so the text is only reloaded when they change
     local key = table.concat({
-        obs.obs_data_get_string(settings, "file"), color,
-        obs.obs_data_get_int(settings, "width"), obs.obs_data_get_json(font),
+        obs.obs_data_get_string(settings, "file"), color, width, obs.obs_data_get_json(font),
     }, "\n")
     obs.obs_data_release(font)
     return text, key
@@ -92,20 +132,35 @@ end
 -- multiplied by the alpha, to match how the rest of the texture is blended.
 local function read_background(settings)
     if not obs.obs_data_get_bool(settings, "background") then return { 0, 0, 0, 0 } end
-    local color = obs.obs_data_get_int(settings, "background_color")
-    local alpha = limit(obs.obs_data_get_int(settings, "background_opacity"), 100) / 100
-    local function channel(position) -- OBS keeps red in the lowest byte
-        return math.floor(color / 256 ^ position) % 256 / 255 * alpha
+    local color
+    if obs.obs_data_has_user_value(settings, "background_color") then
+        color = obs.obs_data_get_int(settings, "background_color")
+    else
+        color = suggest_background(obs.obs_data_get_int(settings, "color"))
     end
-    return { channel(0), channel(1), channel(2), alpha }
+    local rgb = split_color(color)
+    local alpha = limit(obs.obs_data_get_int(settings, "background_opacity"), 0, 100) / 100
+    return { rgb[1] * alpha, rgb[2] * alpha, rgb[3] * alpha, alpha }
+end
+
+-- Make the colour picker show the suggestion when no background colour has been
+-- chosen. Returns whether the suggestion changed.
+local function show_suggestion(settings)
+    local suggestion = suggest_background(obs.obs_data_get_int(settings, "color"))
+    local changed = obs.obs_data_get_default_int(settings, "background_color") ~= suggestion
+    obs.obs_data_set_default_int(settings, "background_color", suggestion)
+    return changed
 end
 
 local function read_settings(prompter, settings)
     prompter.speed = limit_speed(obs.obs_data_get_double(settings, "speed"))
     prompter.paused = obs.obs_data_get_bool(settings, "paused")
     prompter.loop = obs.obs_data_get_bool(settings, "loop")
-    prompter.width = obs.obs_data_get_int(settings, "width")
-    prompter.height = obs.obs_data_get_int(settings, "height")
+    prompter.width = limit(obs.obs_data_get_int(settings, "width"), MIN_SIZE, MAX_SIZE)
+    prompter.height = limit(obs.obs_data_get_int(settings, "height"), MIN_SIZE, MAX_SIZE)
+    local widest_margin = math.floor((prompter.width - MIN_SIZE) / 2)
+    prompter.margin = limit(obs.obs_data_get_int(settings, "margin"), 0, widest_margin)
+    prompter.text_width = prompter.width - 2 * prompter.margin
     prompter.file = obs.obs_data_get_string(settings, "file")
     prompter.show_speed = obs.obs_data_get_bool(settings, "show_speed")
     prompter.background = read_background(settings)
@@ -128,29 +183,48 @@ info.get_defaults = function(settings)
     obs.obs_data_release(font)
     obs.obs_data_set_default_int(settings, "color", 0xFFFFFFFF)
     obs.obs_data_set_default_bool(settings, "background", false)
-    obs.obs_data_set_default_int(settings, "background_color", 0xFF000000)
+    show_suggestion(settings)
     obs.obs_data_set_default_int(settings, "background_opacity", 100)
     obs.obs_data_set_default_int(settings, "width", 1500)
     obs.obs_data_set_default_int(settings, "height", 600)
+    obs.obs_data_set_default_int(settings, "margin", 40)
     obs.obs_data_set_default_double(settings, "speed", 100)
     obs.obs_data_set_default_bool(settings, "loop", true)
     obs.obs_data_set_default_bool(settings, "show_speed", true)
 end
 
-info.get_properties = function()
+-- Go back to the suggested background, which follows the text colour
+local function use_suggestion(prompter)
+    local settings = obs.obs_source_get_settings(prompter.source)
+    obs.obs_data_unset_user_value(settings, "background_color")
+    show_suggestion(settings)
+    obs.obs_source_update(prompter.source, settings)
+    obs.obs_data_release(settings)
+    return true -- redraw the properties
+end
+
+info.get_properties = function(prompter)
+    local settings = obs.obs_source_get_settings(prompter.source)
+    show_suggestion(settings)
+    obs.obs_data_release(settings)
+
     local props = obs.obs_properties_create()
     obs.obs_properties_add_path(props, "file", "Text file (UTF-8)", obs.OBS_PATH_FILE, "Text (*.txt)", nil)
     obs.obs_properties_add_font(props, "font", "Font")
-    obs.obs_properties_add_color(props, "color", "Text colour")
+    local color = obs.obs_properties_add_color(props, "color", "Text colour")
+    obs.obs_property_set_modified_callback(color, function(_, _, new_settings) return show_suggestion(new_settings) end)
 
     -- A group with its own checkbox: unticked means transparent
     local background = obs.obs_properties_create()
     obs.obs_properties_add_color(background, "background_color", "Colour")
+    obs.obs_properties_add_button(background, "suggest_background", "Suggest from text colour",
+        function() return use_suggestion(prompter) end)
     obs.obs_properties_add_int_slider(background, "background_opacity", "Opacity (%)", 0, 100, 1)
     obs.obs_properties_add_group(props, "background", "Background", obs.OBS_GROUP_CHECKABLE, background)
 
-    obs.obs_properties_add_int(props, "width", "Width", 100, 4096, 1)
-    obs.obs_properties_add_int(props, "height", "Height", 100, 4096, 1)
+    obs.obs_properties_add_int(props, "width", "Width", MIN_SIZE, MAX_SIZE, 1)
+    obs.obs_properties_add_int(props, "height", "Height", MIN_SIZE, MAX_SIZE, 1)
+    obs.obs_properties_add_int(props, "margin", "Margin (left and right)", 0, (MAX_SIZE - MIN_SIZE) / 2, 1)
     obs.obs_properties_add_float_slider(props, "speed", "Speed (pixels per second)", 0, MAX_SPEED, 1)
     obs.obs_properties_add_bool(props, "loop", "Start again at the end")
     obs.obs_properties_add_bool(props, "paused", "Paused")
@@ -161,7 +235,7 @@ end
 info.create = function(settings, source)
     local prompter = { source = source, offset = 0 }
     read_settings(prompter, settings)
-    local text, key = text_settings(settings)
+    local text, key = text_settings(settings, prompter.text_width)
     prompter.text = obs.obs_source_create_private("text_ft2_source_v2", "Teleprompter text", text)
     prompter.text_key = key
     obs.obs_data_release(text)
@@ -192,7 +266,7 @@ info.update = function(prompter, settings)
     read_settings(prompter, settings)
     if prompter.file ~= old_file then prompter.offset = 0 end
 
-    local text, key = text_settings(settings)
+    local text, key = text_settings(settings, prompter.text_width)
     if key ~= prompter.text_key then
         obs.obs_source_update(prompter.text, text)
         prompter.text_key = key
@@ -243,10 +317,10 @@ local function draw_visible_text(prompter)
 
     local text_height = obs.obs_source_get_height(prompter.text)
     local y = -prompter.offset
-    draw_source(prompter.text, 0, y)
+    draw_source(prompter.text, prompter.margin, y)
     while prompter.loop and text_height > 0 and y + text_height < prompter.height do
         y = y + text_height
-        draw_source(prompter.text, 0, y)
+        draw_source(prompter.text, prompter.margin, y)
     end
 end
 

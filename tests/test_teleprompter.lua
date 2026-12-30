@@ -66,6 +66,20 @@ local function new_fake_obs()
     obs.obs_data_get_array = function(data, key) return acquire(new_data({ keys = data.values[key] })) end
     obs.obs_data_set_array = function(data, key, array) data.values[key] = array.values.keys end
     obs.obs_data_array_release = release
+    obs.obs_data_get_default_int = function(data, key) return data.defaults[key] or 0 end
+    obs.obs_data_has_user_value = function(data, key) return data.values[key] ~= nil end
+    obs.obs_data_unset_user_value = function(data, key) data.values[key] = nil end
+    -- Properties are all recorded in one table, by name
+    obs.obs_properties_create = function() return {} end
+    for _, kind in ipairs({ "path", "font", "color", "int", "int_slider", "float_slider", "bool", "group" }) do
+        obs["obs_properties_add_" .. kind] = function(_, name)
+            obs.properties[name] = {}
+            return obs.properties[name]
+        end
+    end
+    obs.properties = {}
+    obs.obs_properties_add_button = function(_, name, _, callback) obs.properties[name] = { click = callback } end
+    obs.obs_property_set_modified_callback = function(property, callback) property.modified = callback end
     obs.obs_enter_graphics = function() end
     obs.obs_leave_graphics = function() end
     return obs
@@ -173,7 +187,7 @@ local tests = {
         t.close()
     end },
     { "gives the file to OBS's text source", function()
-        local t = setup({ file = "words.txt", width = 800 })
+        local t = setup({ file = "words.txt", width = 800, margin = 0 })
         equal(t.child.settings.from_file, true)
         equal(t.child.settings.text_file, "words.txt")
         equal(t.child.settings.custom_width, 800)
@@ -218,6 +232,69 @@ local tests = {
         equal(t.source.data.values.show_speed, false)
         t.press("teleprompter_show_speed")
         equal(t.prompter.show_speed, true)
+        t.close()
+    end },
+    { "the margin narrows the text on both sides", function()
+        local t = setup({ width = 800, margin = 50 })
+        equal(t.child.settings.custom_width, 700)
+        equal(t.prompter.margin, 50)
+        t.change({ margin = 60 })
+        equal(t.child.settings.custom_width, 680)
+        t.close()
+    end },
+    { "the margin always leaves room for some text", function()
+        local t = setup({ width = 800, margin = 5000 })
+        equal(t.child.settings.custom_width, 100)
+        t.change({ margin = -50 })
+        equal(t.child.settings.custom_width, 800)
+        t.close()
+    end },
+    { "out of range sizes from outside are limited", function()
+        local t = setup({ width = -1, height = 1e9 })
+        equal(t.prompter.width, 100)
+        equal(t.prompter.height, 4096)
+        t.close()
+    end },
+    { "suggests a dark background for light text and a light one for dark text", function()
+        local t = setup({ background = true, color = 0xFFFFFFFF })
+        equal(t.prompter.background[1] < 0.2, true)
+        t.change({ color = 0xFF000000 })
+        equal(t.prompter.background[1] > 0.8, true)
+        t.close()
+    end },
+    { "the suggested background is always readable", function()
+        local function luminance(rgb)
+            local function linear(c) return c <= 0.04045 and c / 12.92 or ((c + 0.055) / 1.055) ^ 2.4 end
+            return 0.2126 * linear(rgb[1]) + 0.7152 * linear(rgb[2]) + 0.0722 * linear(rgb[3])
+        end
+        local t = setup({ background = true })
+        for red = 0, 255, 51 do for green = 0, 255, 51 do for blue = 0, 255, 51 do
+            t.change({ color = 0xFF000000 + blue * 65536 + green * 256 + red })
+            local a = luminance({ red / 255, green / 255, blue / 255 })
+            local b = luminance(t.prompter.background)
+            local contrast = (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05)
+            -- WCAG asks for at least 3 for large text
+            if contrast < 4 then error(("contrast %.2f for %d %d %d"):format(contrast, red, green, blue)) end
+        end end end
+        t.close()
+    end },
+    { "a background colour you choose is kept until you ask for the suggestion", function()
+        local t = setup({ background = true, color = 0xFFFFFFFF, background_color = 0xFF0000FF })
+        t.obs.info.get_properties(t.prompter)
+        t.change({ color = 0xFF000000 })
+        equal(table.concat(t.prompter.background, " "), "1 0 0 1")
+        equal(t.obs.properties.suggest_background.click(), true)
+        equal(t.prompter.background[1] > 0.8 and t.prompter.background[2] > 0.8, true)
+        t.close()
+    end },
+    { "the colour picker shows the suggestion as the text colour changes", function()
+        local t = setup({ color = 0xFFFFFFFF })
+        t.obs.info.get_properties(t.prompter)
+        local before = t.source.data.defaults.background_color
+        t.source.data.values.color = 0xFF000000
+        equal(t.obs.properties.color.modified(nil, nil, t.source.data), true)
+        equal(t.source.data.defaults.background_color ~= before, true)
+        equal(t.obs.properties.color.modified(nil, nil, t.source.data), false)
         t.close()
     end },
     { "the background is transparent by default", function()
