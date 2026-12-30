@@ -1,6 +1,6 @@
 # OBS Scroll Control
 
-A teleprompter for OBS Studio. It adds a **Teleprompter** source that scrolls your words from a text file, with hotkeys to pause, change speed and return to the top.
+A teleprompter for OBS Studio. It adds a **Teleprompter** source that scrolls your words from a text file, with hotkeys to pause, change speed, jump back and return to the top.
 
 <!-- GitHub only shows the video player for a bare URL on its own line. -->
 <!-- markdownlint-disable MD034 -->
@@ -50,6 +50,7 @@ Go to `File > Settings > Hotkeys` and choose keys for these actions. They have n
 | **Teleprompter: Pause or Resume** | Stops or starts scrolling, keeping your place. |
 | **Teleprompter: Faster** | Speeds up scrolling by 10 pixels per second. |
 | **Teleprompter: Slower** | Slows down scrolling by 10 pixels per second. |
+| **Teleprompter: Jump Back** | Goes back about three lines, so you can read something again. |
 | **Teleprompter: Return to Top** | Goes back to the start of the text. |
 | **Teleprompter: Show or Hide Speed** | Shows or hides the speed in the corner. |
 
@@ -87,7 +88,7 @@ Check that `teleprompter.lua` is listed in `Tools > Scripts`, and look for error
 
 ## Controlling it from other programs
 
-The source's settings can be read and changed through OBS's built-in websocket server, using `GetInputSettings` and `SetInputSettings`. The most useful are `speed`, `paused` and `show_speed`. To return to the top, use `TriggerHotkeyByName` with `teleprompter_top`.
+The source's settings can be read and changed through OBS's built-in websocket server, using `GetInputSettings` and `SetInputSettings`. The most useful are `speed`, `paused` and `show_speed`. To jump back or return to the top, use `TriggerHotkeyByName` with `teleprompter_back` or `teleprompter_top`.
 
 ## Support
 

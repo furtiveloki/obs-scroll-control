@@ -179,6 +179,24 @@ local tests = {
         equal(t.prompter.offset, 50)
         t.close()
     end },
+    { "jumps back three lines, scrolling or paused", function()
+        local t = setup({ speed = 500, font = new_data({ face = "Verdana", size = 50 }) })
+        t.tick(1)
+        t.press("teleprompter_back")
+        equal(t.prompter.offset, 350)
+        t.press("teleprompter_toggle")
+        t.press("teleprompter_back")
+        equal(t.prompter.offset, 200)
+        equal(t.source.data.values.paused, true)
+        t.close()
+    end },
+    { "jumping back stops at the top", function()
+        local t = setup({ speed = 100 })
+        t.tick(1)
+        t.press("teleprompter_back")
+        equal(t.prompter.offset, 0)
+        t.close()
+    end },
     { "loops back to the start", function()
         local t = setup({ speed = 600, loop = true })
         t.tick(2)
@@ -370,7 +388,8 @@ local tests = {
     { "keeps the hotkeys' keys", function()
         local t = setup()
         local saved = { teleprompter_toggle = "A", teleprompter_faster = "B",
-            teleprompter_slower = "C", teleprompter_top = "D", teleprompter_show_speed = "E" }
+            teleprompter_slower = "C", teleprompter_top = "D", teleprompter_show_speed = "E",
+            teleprompter_back = "F" }
         script_load(new_data(saved))
         local settings = new_data()
         script_save(settings)

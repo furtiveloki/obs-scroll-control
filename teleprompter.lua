@@ -8,6 +8,7 @@ local obs = obslua
 
 local MAX_SPEED = 1000
 local SPEED_STEP = 10
+local JUMP_BACK_LINES = 3
 local MIN_SIZE, MAX_SIZE = 100, 4096 -- FreeType text ignores widths under 100
 local TINT = 0.08 -- how much of the text colour goes into a suggested background
 
@@ -150,6 +151,14 @@ local function show_suggestion(settings)
     return changed
 end
 
+-- OBS doesn't tell scripts the height of a line, but it's close to the font size
+local function read_line_height(settings)
+    local font = obs.obs_data_get_obj(settings, "font")
+    local size = obs.obs_data_get_int(font, "size")
+    obs.obs_data_release(font)
+    return size
+end
+
 local function read_settings(prompter, settings)
     prompter.speed = limit_speed(obs.obs_data_get_double(settings, "speed"))
     prompter.paused = obs.obs_data_get_bool(settings, "paused")
@@ -162,6 +171,7 @@ local function read_settings(prompter, settings)
     prompter.file = obs.obs_data_get_string(settings, "file")
     prompter.show_speed = obs.obs_data_get_bool(settings, "show_speed")
     prompter.background = read_background(settings)
+    prompter.line_height = read_line_height(settings)
 end
 
 local info = {
@@ -385,6 +395,11 @@ local hotkeys = {
     { name = "teleprompter_slower", label = "Teleprompter: Slower", press = function() change_speed(-SPEED_STEP) end },
     { name = "teleprompter_top", label = "Teleprompter: Return to Top", press = function()
         for prompter in pairs(prompters) do prompter.offset = 0 end
+    end },
+    { name = "teleprompter_back", label = "Teleprompter: Jump Back", press = function()
+        for prompter in pairs(prompters) do
+            prompter.offset = math.max(0, prompter.offset - JUMP_BACK_LINES * prompter.line_height)
+        end
     end },
     { name = "teleprompter_show_speed", label = "Teleprompter: Show or Hide Speed", press = function()
         change_settings(function(settings)
