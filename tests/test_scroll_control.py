@@ -73,6 +73,14 @@ class SpeedTests(ScriptTestCase):
         self.assertEqual(self.filter.offset_y, 0.5)
         self.assertLess(abs(self.filter.speed_y), 0.001)
 
+    def test_changing_settings_while_paused_stays_paused(self):
+        self.configure(speed=50)
+        self.script.toggle_scroll(True)
+        self.configure(speed=80)
+        self.assertLess(abs(self.filter.speed_y), 0.001)
+        self.script.toggle_scroll(True)
+        self.assertEqual(self.filter.speed_y, 80)
+
     def test_slowing_to_zero_keeps_the_scroll_position(self):
         self.configure(speed=10)
         self.filter.offset_y = 0.5

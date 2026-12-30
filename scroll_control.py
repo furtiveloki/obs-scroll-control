@@ -162,4 +162,4 @@ def script_update(settings):
     file_path = obs.obs_data_get_string(settings, "script_path")
     scroll_speed = obs.obs_data_get_int(settings, "scroll_speed")
     source_name = obs.obs_data_get_string(settings, "source")
-    set_scroll_speed(scroll_speed)
+    set_scroll_speed(scroll_speed if is_scrolling else 0)
