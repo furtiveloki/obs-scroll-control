@@ -9,8 +9,6 @@ from the OBS source code:
 - scroll-filter.c: a vertical speed of exactly 0 resets the scroll position.
 """
 
-LOG_WARNING = 200
-OBS_PATH_FILE = 0
 OBS_COMBO_TYPE_EDITABLE = 1
 OBS_COMBO_FORMAT_STRING = 3
 
@@ -48,14 +46,11 @@ class ScrollFilter(Source):
 
 
 class FakeObs:
-    LOG_WARNING = LOG_WARNING
-    OBS_PATH_FILE = OBS_PATH_FILE
     OBS_COMBO_TYPE_EDITABLE = OBS_COMBO_TYPE_EDITABLE
     OBS_COMBO_FORMAT_STRING = OBS_COMBO_FORMAT_STRING
 
     def __init__(self):
         self.sources = {}
-        self.logs = []
         self.acquired = []
         self.pending = []
         self.timers = []
@@ -107,17 +102,8 @@ class FakeObs:
         self._release(source)
 
     # Data
-    def obs_data_create(self):
-        return self._acquire(Data())
-
     def obs_data_release(self, data):
         self._release(data)
-
-    def obs_data_set_string(self, data, key, value):
-        data.values[key] = value
-
-    def obs_data_set_int(self, data, key, value):
-        data.values[key] = int(value)
 
     def obs_data_set_double(self, data, key, value):
         data.values[key] = float(value)
@@ -135,18 +121,12 @@ class FakeObs:
     def obs_properties_create(self):
         return {}
 
-    def obs_properties_add_path(self, props, name, label, *_):
-        props[name] = label
-
     def obs_properties_add_int(self, props, name, label, *_):
         props[name] = label
 
     def obs_properties_add_list(self, props, name, label, *_):
         props[name] = label
         return []
-
-    def obs_properties_add_button(self, props, name, label, _callback):
-        props[name] = label
 
     def obs_enum_sources(self):
         return None
@@ -178,7 +158,3 @@ class FakeObs:
 
     def obs_data_array_release(self, array):
         self._release(array)
-
-    # Logging
-    def script_log(self, level, message):
-        self.logs.append((level, message))

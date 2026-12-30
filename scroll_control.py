@@ -1,7 +1,6 @@
 import obspython as obs
 
 # === CONFIGURATION ===
-file_path = ""
 source_name = ""
 scroll_filter_name = "Scroll" 
 
@@ -25,31 +24,7 @@ hotkey_return_to_top = None
 
 # ------------------------------------------------------------
 
-# === FUNCTIONS FOR MANAGING THE PROMPTER TEXT === 
-def update_text():
-    global file_path
-    global source_name
-
-    source = obs.obs_get_source_by_name(source_name)
-    if source is not None:
-        try:
-            with open(file_path, 'r', encoding='utf-8-sig') as file:
-                text = file.read()
-            settings = obs.obs_data_create()
-            obs.obs_data_set_string(settings, "text", text)
-            obs.obs_source_update(source, settings)
-            obs.obs_data_release(settings)
-
-        except OSError as error:
-            obs.script_log(obs.LOG_WARNING, f"Could not read {file_path}: {error.strerror}")
-        except UnicodeDecodeError:
-            obs.script_log(obs.LOG_WARNING, f"Could not read {file_path}: save the file as UTF-8 and try again")
-        finally:
-            obs.obs_source_release(source)
-
-def load_scriptfile(props, prop):
-    update_text()
-
+# === FUNCTIONS FOR CONTROLLING THE SCROLLING ===
 def set_scroll_speed(speed):
     global source_name
 
@@ -114,7 +89,6 @@ def script_description():
 def script_properties():
     props = obs.obs_properties_create()
 
-    obs.obs_properties_add_path(props, "script_path", "Script Path", obs.OBS_PATH_FILE, "Text (*.txt)", None)
     obs.obs_properties_add_int(props, "scroll_speed", "Scroll speed (pixels per second)", 1, 1000, 1)
 
     p = obs.obs_properties_add_list(props, "source", "Text Source", obs.OBS_COMBO_TYPE_EDITABLE, obs.OBS_COMBO_FORMAT_STRING)
@@ -128,7 +102,6 @@ def script_properties():
 
         obs.source_list_release(sources)
 
-    obs.obs_properties_add_button(props, "button", "Load Script", load_scriptfile)
     return props
 
 def script_defaults(settings):
@@ -170,11 +143,9 @@ def script_save(settings):
 
 # Update the settings from the properties
 def script_update(settings):
-    global file_path
     global scroll_speed
     global source_name
 
-    file_path = obs.obs_data_get_string(settings, "script_path")
     scroll_speed = obs.obs_data_get_int(settings, "scroll_speed")
     source_name = obs.obs_data_get_string(settings, "source")
     apply_speed()

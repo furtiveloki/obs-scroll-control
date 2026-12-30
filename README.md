@@ -1,6 +1,6 @@
 # OBS Scroll Control
 
-Turn a text source in OBS Studio into a simple teleprompter: load your script from a text file, then start, stop and change the speed of the scrolling with hotkeys.
+Turn a text source in OBS Studio into a simple teleprompter: show your words from a text file, then start, stop and change the speed of the scrolling with hotkeys.
 
 <!-- GitHub only shows the video player for a bare URL on its own line. -->
 <!-- markdownlint-disable MD034 -->
@@ -31,13 +31,11 @@ If Python and the script are both working, the script's options appear when you 
 
 Add a **Text (GDI+)** source to your scene and set it up as follows:
 
-- **Read from file:** leave this **unticked**. If it's ticked, OBS reads its own file and ignores the text this script loads.
-- **Use Custom Text Extents:** tick this and set a width, plus a height large enough to hold your whole script. The filter in the next step hides most of it.
+- **Read from file:** tick this and choose the `.txt` file containing the words you want to read, saved as UTF-8. When you edit and save the file, OBS updates the text for you.
+- **Use Custom Text Extents:** tick this and set a width, plus a height large enough to hold all your text. The filter in the next step hides most of it.
 - **Wrap:** tick this so long lines fit the width.
 
-![Text source properties, showing font, colour, custom text extents and wrap options](assets/text-source-config.png "Text source configuration")
-
-The screenshot shows **Read from file** ticked. Untick it when using this script.
+![Text source properties, with Read from file, Use Custom Text Extents and Wrap ticked](assets/text-source-config.png "Text source configuration")
 
 ### 2. Add a Scroll filter
 
@@ -57,12 +55,12 @@ Go back to `Tools > Scripts`, select `scroll_control.py` and set its options:
 
 | Option | What it does |
 | --- | --- |
-| **Script Path** | The `.txt` file containing the words you want to read, saved as UTF-8. |
 | **Scroll speed** | The scroll speed in pixels per second, from 1 to 1000. The default is 100. |
 | **Text Source** | The text source you added in step 1. |
-| **Load Script** | Loads the file into the text source. Click it again whenever you edit the file. |
 
-![Script options for path, scroll speed and text source, with the Load Script button](assets/scrolling-options.png "Script options")
+![Script options, including scroll speed and text source](assets/scrolling-options.png "Script options")
+
+The screenshot shows version 1. **Script Path** and **Load Script** were removed in version 2, because the text source now chooses the file.
 
 ### 4. Set the hotkeys
 
@@ -95,10 +93,10 @@ Speed changes made with hotkeys aren't saved. The speed in the script's options 
 - Press the **Toggle Scroll** hotkey, in case scrolling is paused.
 - Press the **Increase Scroll Speed** hotkey, in case the speed has been lowered to 0.
 
-### The text doesn't change when I click Load Script
+### The wrong text appears, or it doesn't update
 
-- Untick **Read from file** in the text source's properties.
-- Look in `Tools > Scripts > Script Log` for a warning that the file couldn't be read. If it says so, save the file as UTF-8.
+- Check that **Read from file** is ticked in the text source's properties, and that the right file is chosen.
+- If accents or curly quotes look wrong, save the file as UTF-8.
 
 ## Support
 

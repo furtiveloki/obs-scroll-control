@@ -1,7 +1,6 @@
 import importlib
 import os
 import sys
-import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -21,24 +20,11 @@ class ScriptTestCase(unittest.TestCase):
         self.filter = ScrollFilter()
         self.source = self.obs.add_source(Source("Prompter", [self.filter]))
 
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.path = os.path.join(folder.name, "prompter.txt")
-
     def tearDown(self):
         self.assertEqual(self.obs.leaked(), [], "OBS references were not released")
 
-    def write(self, content):
-        with open(self.path, "wb") as file:
-            file.write(content)
-
     def configure(self, speed=50, source="Prompter"):
-        self.script.script_update(
-            Data({"script_path": self.path, "scroll_speed": speed, "source": source})
-        )
-
-    def load_text(self):
-        self.script.load_scriptfile(None, None)
+        self.script.script_update(Data({"scroll_speed": speed, "source": source}))
 
 
 class SpeedTests(ScriptTestCase):
@@ -160,48 +146,18 @@ class HotkeyTests(ScriptTestCase):
         self.assertEqual(settings.values, saved)
 
 
-class LoadTextTests(ScriptTestCase):
-    def test_loads_the_file_into_the_source(self):
-        self.write(b"Hello")
-        self.configure()
-        self.load_text()
-        self.assertEqual(self.source.settings.values["text"], "Hello")
-
-    def test_loads_unchanged_text_into_a_different_source(self):
-        self.write(b"Hello")
-        self.configure()
-        self.load_text()
-        other = self.obs.add_source(Source("Other", [ScrollFilter()]))
-        self.configure(source="Other")
-        self.load_text()
-        self.assertEqual(other.settings.values.get("text"), "Hello")
-
-    def test_reads_utf8_whatever_the_system_encoding(self):
-        text = "It\u2019s a caf\u00e9"
-        for encoding in ("utf-8", "utf-8-sig"):
-            with self.subTest(encoding=encoding):
-                self.write(text.encode(encoding))
-                self.configure()
-                self.load_text()
-                self.assertEqual(self.source.settings.values["text"], text)
-
-    def test_file_that_is_not_utf8_is_logged(self):
-        self.write("caf\u00e9".encode("cp1252"))
-        self.configure()
-        self.load_text()
-        self.assertEqual(len(self.obs.logs), 1)
-        self.assertIn("UTF-8", self.obs.logs[0][1])
-        self.assertNotIn("text", self.source.settings.values)
-
-    def test_missing_file_is_logged(self):
-        self.configure()
-        self.load_text()
-        self.assertEqual(len(self.obs.logs), 1)
-        self.assertIn(self.path, self.obs.logs[0][1])
-        self.assertNotIn("text", self.source.settings.values)
-
-
 class PropertiesTests(ScriptTestCase):
+    def test_only_the_speed_and_source_can_be_set(self):
+        self.assertEqual(set(self.script.script_properties()), {"scroll_speed", "source"})
+
+    def test_the_text_source_settings_are_left_alone(self):
+        self.source.settings.values = {"read_from_file": True, "file": "prompter.txt"}
+        self.configure()
+        self.obs.tick()
+        self.assertEqual(
+            self.source.settings.values, {"read_from_file": True, "file": "prompter.txt"}
+        )
+
     def test_speed_label_gives_the_right_unit(self):
         props = self.script.script_properties()
         self.assertEqual(props["scroll_speed"], "Scroll speed (pixels per second)")
