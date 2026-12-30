@@ -66,6 +66,20 @@ class SpeedTests(ScriptTestCase):
         self.script.toggle_scroll(True)
         self.assertEqual(self.filter.speed_y, 50)
 
+    def test_pausing_keeps_the_scroll_position(self):
+        self.configure(speed=50)
+        self.filter.offset_y = 0.5
+        self.script.toggle_scroll(True)
+        self.assertEqual(self.filter.offset_y, 0.5)
+        self.assertLess(abs(self.filter.speed_y), 0.001)
+
+    def test_slowing_to_zero_keeps_the_scroll_position(self):
+        self.configure(speed=10)
+        self.filter.offset_y = 0.5
+        self.script.decrease_speed(True)
+        self.assertEqual(self.filter.offset_y, 0.5)
+        self.assertLess(abs(self.filter.speed_y), 0.001)
+
     def test_missing_source_or_filter_is_ignored(self):
         self.configure(source="Missing")
         self.obs.add_source(Source("No filter"))

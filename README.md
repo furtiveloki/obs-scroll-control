@@ -68,7 +68,7 @@ Go to `File > Settings > Hotkeys` and choose keys for these actions. They have n
 
 | Hotkey | What it does |
 | --- | --- |
-| **Toggle Scroll** | Stops or starts scrolling. Stopping currently returns the text to the top. |
+| **Toggle Scroll** | Pauses or resumes scrolling, keeping your place in the text. |
 | **Increase Scroll Speed** | Speeds up scrolling by 10. |
 | **Decrease Scroll Speed** | Slows down scrolling by 10, to a minimum of 0. |
 

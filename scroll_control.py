@@ -8,6 +8,10 @@ source_name = ""
 previous_content = ""
 scroll_filter_name = "Scroll" 
 
+# OBS's scroll filter jumps back to the top when its speed is exactly 0, so
+# stop with a speed too slow to see (under a pixel a day) instead.
+STOPPED_SPEED = 0.00001
+
 # === INTERNAL STATE ===
 scroll_speed = 100                  # Default speed
 is_scrolling = True                 # Current scrolling state
@@ -56,7 +60,7 @@ def set_scroll_speed(speed):
         filter = obs.obs_source_get_filter_by_name(source, scroll_filter_name)
         if filter:
             settings = obs.obs_source_get_settings(filter)
-            obs.obs_data_set_int(settings, "speed_y", speed)
+            obs.obs_data_set_double(settings, "speed_y", speed or STOPPED_SPEED)
             obs.obs_source_update(filter, settings)
             obs.obs_data_release(settings)
             obs.obs_source_release(filter)
