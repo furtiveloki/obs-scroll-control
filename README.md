@@ -4,7 +4,7 @@
 
 This is a small script that allows you to load a text file into a text source in OBS to create a form of teleprompter while recording content. Once the file is loaded you can use hotkeys to start/stop the scrolling of the text or increase and decrease the speed that text scrolls at.
 
-[Watch the scrolling text demo video](assets/scrolling-text.mp4)
+https://github.com/user-attachments/assets/134145ae-882b-4508-beda-d939d56ea1e0
 
 ## Installation
 
