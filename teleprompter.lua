@@ -9,6 +9,11 @@ local obs = obslua
 local MAX_SPEED = 1000
 local SPEED_STEP = 10
 
+-- The speed overlay, in pixels
+local LABEL_FONT_SIZE = 32
+local LABEL_PADDING = 10
+local LABEL_BOX_SIZE = 100 -- the box is drawn at this size, then stretched to fit
+
 local prompters = {} -- every Teleprompter source that currently exists
 
 -- === SCROLLING ===
@@ -50,6 +55,35 @@ local function text_settings(settings)
     return text, key
 end
 
+-- The small overlay that shows the speed, in the same typeface and colour
+local function label_settings(settings, speed)
+    local label = obs.obs_data_create()
+    local font = obs.obs_data_get_obj(settings, "font")
+    local label_font = obs.obs_data_create()
+    local face = obs.obs_data_get_string(font, "face")
+    local color = obs.obs_data_get_int(settings, "color")
+    local text = ("%.0f px/s"):format(speed)
+    obs.obs_data_set_string(label_font, "face", face)
+    obs.obs_data_set_int(label_font, "size", LABEL_FONT_SIZE)
+    obs.obs_data_set_obj(label, "font", label_font)
+    obs.obs_data_set_int(label, "color1", color)
+    obs.obs_data_set_int(label, "color2", color)
+    obs.obs_data_set_string(label, "text", text)
+    obs.obs_data_release(label_font)
+    obs.obs_data_release(font)
+    return label, table.concat({ text, face, color }, "\n")
+end
+
+local function create_label_box()
+    local settings = obs.obs_data_create()
+    obs.obs_data_set_int(settings, "color", 0xC0000000) -- mostly opaque black
+    obs.obs_data_set_int(settings, "width", LABEL_BOX_SIZE)
+    obs.obs_data_set_int(settings, "height", LABEL_BOX_SIZE)
+    local box = obs.obs_source_create_private("color_source_v3", "Teleprompter speed box", settings)
+    obs.obs_data_release(settings)
+    return box
+end
+
 local function read_settings(prompter, settings)
     prompter.speed = limit_speed(obs.obs_data_get_double(settings, "speed"))
     prompter.paused = obs.obs_data_get_bool(settings, "paused")
@@ -57,6 +91,7 @@ local function read_settings(prompter, settings)
     prompter.width = obs.obs_data_get_int(settings, "width")
     prompter.height = obs.obs_data_get_int(settings, "height")
     prompter.file = obs.obs_data_get_string(settings, "file")
+    prompter.show_speed = obs.obs_data_get_bool(settings, "show_speed")
 end
 
 local info = {
@@ -79,6 +114,7 @@ info.get_defaults = function(settings)
     obs.obs_data_set_default_int(settings, "height", 600)
     obs.obs_data_set_default_double(settings, "speed", 100)
     obs.obs_data_set_default_bool(settings, "loop", true)
+    obs.obs_data_set_default_bool(settings, "show_speed", true)
 end
 
 info.get_properties = function()
@@ -91,6 +127,7 @@ info.get_properties = function()
     obs.obs_properties_add_float_slider(props, "speed", "Speed (pixels per second)", 0, MAX_SPEED, 1)
     obs.obs_properties_add_bool(props, "loop", "Start again at the end")
     obs.obs_properties_add_bool(props, "paused", "Paused")
+    obs.obs_properties_add_bool(props, "show_speed", "Show the speed in the corner")
     return props
 end
 
@@ -101,6 +138,12 @@ info.create = function(settings, source)
     prompter.text = obs.obs_source_create_private("text_ft2_source_v2", "Teleprompter text", text)
     prompter.text_key = key
     obs.obs_data_release(text)
+
+    local label, label_key = label_settings(settings, prompter.speed)
+    prompter.label = obs.obs_source_create_private("text_ft2_source_v2", "Teleprompter speed", label)
+    prompter.label_key = label_key
+    obs.obs_data_release(label)
+    prompter.label_box = create_label_box()
     prompters[prompter] = true
     return prompter
 end
@@ -108,6 +151,8 @@ end
 info.destroy = function(prompter)
     prompters[prompter] = nil
     obs.obs_source_release(prompter.text)
+    obs.obs_source_release(prompter.label)
+    obs.obs_source_release(prompter.label_box)
     if prompter.texrender then
         obs.obs_enter_graphics()
         obs.gs_texrender_destroy(prompter.texrender)
@@ -126,6 +171,13 @@ info.update = function(prompter, settings)
         prompter.text_key = key
     end
     obs.obs_data_release(text)
+
+    local label, label_key = label_settings(settings, prompter.speed)
+    if label_key ~= prompter.label_key then
+        obs.obs_source_update(prompter.label, label)
+        prompter.label_key = label_key
+    end
+    obs.obs_data_release(label)
 end
 
 info.get_width = function(prompter) return prompter.width end
@@ -136,11 +188,22 @@ info.video_tick = function(prompter, seconds)
     prompter.offset = advance(prompter.offset, distance, obs.obs_source_get_height(prompter.text), prompter.loop)
 end
 
-local function draw_text(prompter, y)
+local function draw_source(source, x, y, scale_x, scale_y)
     obs.gs_matrix_push()
-    obs.gs_matrix_translate3f(0, y, 0)
-    obs.obs_source_video_render(prompter.text)
+    obs.gs_matrix_translate3f(x, y, 0)
+    obs.gs_matrix_scale3f(scale_x or 1, scale_y or 1, 1)
+    obs.obs_source_video_render(source)
     obs.gs_matrix_pop()
+end
+
+-- Draw the speed on a dark box in the top right corner
+local function draw_label(prompter)
+    local width = obs.obs_source_get_width(prompter.label)
+    local height = obs.obs_source_get_height(prompter.label)
+    local box_width, box_height = width + 2 * LABEL_PADDING, height + 2 * LABEL_PADDING
+    local x = prompter.width - box_width
+    draw_source(prompter.label_box, x, 0, box_width / LABEL_BOX_SIZE, box_height / LABEL_BOX_SIZE)
+    draw_source(prompter.label, x + LABEL_PADDING, LABEL_PADDING)
 end
 
 -- Draw only the visible part of the text into a texture. Drawing the whole text
@@ -153,10 +216,10 @@ local function draw_visible_text(prompter)
 
     local text_height = obs.obs_source_get_height(prompter.text)
     local y = -prompter.offset
-    draw_text(prompter, y)
+    draw_source(prompter.text, 0, y)
     while prompter.loop and text_height > 0 and y + text_height < prompter.height do
         y = y + text_height
-        draw_text(prompter, y)
+        draw_source(prompter.text, 0, y)
     end
 end
 
@@ -169,6 +232,7 @@ info.video_render = function(prompter)
         obs.GS_BLEND_ONE, obs.GS_BLEND_INVSRCALPHA)
     if obs.gs_texrender_begin(prompter.texrender, prompter.width, prompter.height) then
         draw_visible_text(prompter)
+        if prompter.show_speed then draw_label(prompter) end
         obs.gs_texrender_end(prompter.texrender)
     end
     obs.gs_blend_state_pop()
@@ -215,6 +279,11 @@ local hotkeys = {
     { name = "teleprompter_slower", label = "Teleprompter: Slower", press = function() change_speed(-SPEED_STEP) end },
     { name = "teleprompter_top", label = "Teleprompter: Return to Top", press = function()
         for prompter in pairs(prompters) do prompter.offset = 0 end
+    end },
+    { name = "teleprompter_show_speed", label = "Teleprompter: Show or Hide Speed", press = function()
+        change_settings(function(settings)
+            obs.obs_data_set_bool(settings, "show_speed", not obs.obs_data_get_bool(settings, "show_speed"))
+        end)
     end },
 }
 

@@ -82,7 +82,7 @@ local function setup(values)
     source.instance = obs.info.create(data, source)
     local prompter = source.instance
     return {
-        obs = obs, prompter = prompter, source = source, child = obs.children[1],
+        obs = obs, prompter = prompter, source = source, child = obs.children[1], label = obs.children[2],
         tick = function(seconds) obs.info.video_tick(prompter, seconds) end,
         press = function(name) obs.hotkeys[name].press(true) end,
         change = function(new) obs.obs_source_update(source, new_data(new)) end,
@@ -195,6 +195,31 @@ local tests = {
         equal(t.prompter.offset, 0)
         t.close()
     end },
+    { "the overlay shows the speed and follows changes to it", function()
+        local t = setup({ speed = 50 })
+        equal(t.prompter.show_speed, true)
+        equal(t.label.settings.text, "50 px/s")
+        t.press("teleprompter_faster")
+        equal(t.label.settings.text, "60 px/s")
+        t.change({ speed = 1e9 })
+        equal(t.label.settings.text, "1000 px/s")
+        t.close()
+    end },
+    { "the overlay is only redrawn when it changes", function()
+        local t = setup({ speed = 50 })
+        t.press("teleprompter_toggle")
+        equal(t.label.updates, 0)
+        t.close()
+    end },
+    { "a hotkey turns the overlay off and on", function()
+        local t = setup()
+        t.press("teleprompter_show_speed")
+        equal(t.prompter.show_speed, false)
+        equal(t.source.data.values.show_speed, false)
+        t.press("teleprompter_show_speed")
+        equal(t.prompter.show_speed, true)
+        t.close()
+    end },
     { "releasing a hotkey does nothing", function()
         local t = setup({ speed = 50 })
         for _, hotkey in pairs(t.obs.hotkeys) do hotkey.press(false) end
@@ -210,7 +235,7 @@ local tests = {
     { "keeps the hotkeys' keys", function()
         local t = setup()
         local saved = { teleprompter_toggle = "A", teleprompter_faster = "B",
-            teleprompter_slower = "C", teleprompter_top = "D" }
+            teleprompter_slower = "C", teleprompter_top = "D", teleprompter_show_speed = "E" }
         script_load(new_data(saved))
         local settings = new_data()
         script_save(settings)
