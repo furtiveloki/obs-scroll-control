@@ -58,6 +58,13 @@ class FakeObs:
         self.logs = []
         self.acquired = []
         self.pending = []
+        self.timers = []
+        self.hotkeys = {}
+
+    def run_timers(self):
+        """Fire every timer once. Like OBS's, they repeat until removed."""
+        for callback in list(self.timers):
+            callback()
 
     def tick(self):
         """Render one video frame."""
@@ -143,6 +150,34 @@ class FakeObs:
 
     def obs_enum_sources(self):
         return None
+
+    # Timers
+    def timer_add(self, callback, _milliseconds):
+        self.timers.append(callback)
+
+    def timer_remove(self, callback):
+        if callback in self.timers:
+            self.timers.remove(callback)
+
+    # Hotkeys: the id is the registered name, and the bindings are a Data object
+    def obs_hotkey_register_frontend(self, name, _description, callback):
+        self.hotkeys[name] = {"callback": callback, "bindings": None}
+        return name
+
+    def obs_hotkey_load(self, hotkey_id, bindings):
+        self.hotkeys[hotkey_id]["bindings"] = bindings.values.get("keys")
+
+    def obs_hotkey_save(self, hotkey_id):
+        return self._acquire(Data({"keys": self.hotkeys[hotkey_id]["bindings"]}))
+
+    def obs_data_get_array(self, data, key):
+        return self._acquire(Data({"keys": data.values.get(key)}))
+
+    def obs_data_set_array(self, data, key, array):
+        data.values[key] = array.values["keys"]
+
+    def obs_data_array_release(self, array):
+        self._release(array)
 
     # Logging
     def script_log(self, level, message):

@@ -73,10 +73,13 @@ Go to `File > Settings > Hotkeys` and choose keys for these actions. They have n
 | **Toggle Scroll** | Pauses or resumes scrolling, keeping your place in the text. |
 | **Increase Scroll Speed** | Speeds up scrolling by 10 pixels per second. |
 | **Decrease Scroll Speed** | Slows down scrolling by 10 pixels per second, to a minimum of 0. |
+| **Return Scroll to Top** | Goes back to the start of the text. It keeps scrolling, or stays paused, as it was before. |
 
 Speed changes made with hotkeys aren't saved. The speed in the script's options applies again when OBS restarts.
 
 ![Hotkey settings for toggle, increase and decrease scroll speed](assets/hotkey-options.png "Hotkey configuration")
+
+The screenshot was taken before **Return Scroll to Top** was added.
 
 ## Troubleshooting
 

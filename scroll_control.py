@@ -9,6 +9,10 @@ scroll_filter_name = "Scroll"
 # stop with a speed too slow to see (under a pixel a day) instead.
 STOPPED_SPEED = 0.00001
 
+# How long to hold the speed at 0 when returning to the top. OBS applies filter
+# changes once per video frame, so this must be longer than a frame.
+RETURN_TO_TOP_MS = 100
+
 # === INTERNAL STATE ===
 scroll_speed = 100                  # Default speed
 is_scrolling = True                 # Current scrolling state
@@ -17,6 +21,7 @@ is_scrolling = True                 # Current scrolling state
 hotkey_toggle = None
 hotkey_increase = None
 hotkey_decrease = None
+hotkey_return_to_top = None
 
 # ------------------------------------------------------------
 
@@ -81,6 +86,16 @@ def decrease_speed(pressed):
         scroll_speed = max(0, scroll_speed - 10)
         apply_speed()
 
+def return_to_top(pressed):
+    if pressed:
+        set_scroll_speed(0)
+        obs.timer_remove(finish_return_to_top)
+        obs.timer_add(finish_return_to_top, RETURN_TO_TOP_MS)
+
+def finish_return_to_top():
+    obs.timer_remove(finish_return_to_top)
+    apply_speed()
+
 # ------------------------------------------------------------
 # === OBS SCRIPT FUNCTIONS ===
 
@@ -90,6 +105,7 @@ def script_description():
         Controls a scroll filter on a text source via hotkeys:
         - Toggle scroll on/off
         - Increase/decrease scroll speed
+        - Return to the top of the text
         
         NOTE: source object must have a `scroll` filter called `Scroll`
         """
@@ -120,16 +136,18 @@ def script_defaults(settings):
 
 # set up for hotkeys when loading the script
 def script_load(settings):
-    global hotkey_toggle, hotkey_increase, hotkey_decrease
+    global hotkey_toggle, hotkey_increase, hotkey_decrease, hotkey_return_to_top
 
     hotkey_toggle = obs.obs_hotkey_register_frontend("toggle_scroll", "Toggle Scroll", toggle_scroll)
     hotkey_increase = obs.obs_hotkey_register_frontend("increase_scroll", "Increase Scroll Speed", increase_speed)
     hotkey_decrease = obs.obs_hotkey_register_frontend("decrease_scroll", "Decrease Scroll Speed", decrease_speed)
+    hotkey_return_to_top = obs.obs_hotkey_register_frontend("return_to_top", "Return Scroll to Top", return_to_top)
 
 
     hotkeys = [("hotkey_toggle", hotkey_toggle),
                ("hotkey_increase", hotkey_increase),
-               ("hotkey_decrease", hotkey_decrease)]
+               ("hotkey_decrease", hotkey_decrease),
+               ("hotkey_return_to_top", hotkey_return_to_top)]
 
     for key, hotkey_id in hotkeys:
         hotkey_array = obs.obs_data_get_array(settings, key)
@@ -142,7 +160,8 @@ def script_load(settings):
 def script_save(settings):
     hotkeys = [("hotkey_toggle", hotkey_toggle),
             ("hotkey_increase", hotkey_increase),
-            ("hotkey_decrease", hotkey_decrease)]
+            ("hotkey_decrease", hotkey_decrease),
+            ("hotkey_return_to_top", hotkey_return_to_top)]
 
     for key, hotkey_id in hotkeys:
         hotkey_array = obs.obs_hotkey_save(hotkey_id)
