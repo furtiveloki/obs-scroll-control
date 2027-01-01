@@ -32,6 +32,23 @@ jobs:
       - name: Run the tests
         run: luajit tests/test_teleprompter.lua
 
+  lint:
+    name: Lua lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install luacheck
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends lua-check
+
+      # Any warning fails the job. The settings are in .luacheckrc.
+      - name: Run luacheck
+        run: luacheck .
+
   markdown:
     name: Markdown lint
     runs-on: ubuntu-latest
