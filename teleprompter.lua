@@ -163,12 +163,13 @@ local function show_suggestion(settings)
     return changed
 end
 
--- OBS doesn't tell scripts the height of a line, but it's close to the font size
+-- OBS doesn't tell scripts the height of a line, but it's close to the font size.
+-- A size of 0 or less would stop scrolling by hand, or reverse it.
 local function read_line_height(settings)
     local font = obs.obs_data_get_obj(settings, "font")
     local size = obs.obs_data_get_int(font, "size")
     obs.obs_data_release(font)
-    return size
+    return limit(size, 1, MAX_SIZE)
 end
 
 -- How many lines other programs have scrolled by hand in total. It's a running

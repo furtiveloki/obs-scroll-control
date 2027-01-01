@@ -259,6 +259,18 @@ local tests = {
         equal(t.prompter.offset, 50)
         t.close()
     end },
+    { "out of range font sizes from outside don't break scrolling by hand", function()
+        -- Each size, and how far one line should move the text
+        for _, case in ipairs({ { -50, 1 }, { 0, 1 }, { 1, 1 }, { 4096, 4096 }, { 4097, 4096 }, { 2e9, 4096 } }) do
+            local t = setup({ paused = true, font = new_data({ face = "Verdana", size = case[1] }) })
+            t.child.height = 100000
+            t.change({ scroll_by = 5 })
+            equal(t.prompter.offset, 5 * case[2])
+            t.press("teleprompter_back")
+            equal(t.prompter.offset, 2 * case[2])
+            t.close()
+        end
+    end },
     { "loops back to the start", function()
         local t = setup({ speed = 600, loop = true })
         t.tick(2)
