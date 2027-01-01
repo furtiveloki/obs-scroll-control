@@ -14,7 +14,7 @@ Run from the repo root.
 | --- | --- | --- |
 | Build | None: OBS loads `teleprompter.lua` as it is | |
 | Test | `luajit tests/test_teleprompter.lua` | None |
-| Lint and analysis | Markdown: `rumdl check .` There is no Lua linter yet | None |
+| Lint and analysis | Lua: `luacheck .` Markdown: `rumdl check .` | None |
 | Dependency audit | None: the script has no dependencies, and Dependabot covers the actions | |
 | Secret scan | `gitleaks git --redact` | None |
 | Hooks (once per clone) | `git config core.hooksPath .githooks` | None |
@@ -24,6 +24,7 @@ Details:
 
 - The tests use a stand-in for OBS, so they don't need OBS. They can't check how it looks: anything that changes the drawing needs a look in OBS.
 - Use LuaJIT to run the tests, because OBS does. Newer versions of Lua differ: `unpack`, for example, is not a global there.
+- `.luacheckrc` lists the globals OBS provides or calls. If the script defines another OBS function, such as `script_tick`, add it there.
 
 ## Must follow
 
@@ -78,6 +79,7 @@ Details:
 
 - `.github/workflows/ci.yml`, on every push and pull request to `main`:
   - `Tests (LuaJIT)` runs the tests. This is the check that proves the tests passed.
+  - `Lua lint` runs `luacheck`, and any warning fails it.
   - `Markdown lint` runs `rumdl`, pinned to the version in the workflow.
 - Actions are pinned to commit SHAs. Dependabot raises one grouped pull request a month to bump them.
 - Releases are made by hand: tag the commit `vX.Y.Z` and attach `teleprompter.lua` to the GitHub release, because the download links need it there.
