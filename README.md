@@ -104,13 +104,7 @@ To scroll by hand, change `scroll_by`, which isn't shown in the source's propert
 
 ## Contributing
 
-Suggestions and pull requests are welcome. For anything larger than a small fix, please open an issue first.
-
-The tests use a stand-in for OBS, so you only need [LuaJIT](https://luajit.org/) to run them:
-
-```shell
-luajit tests/test_teleprompter.lua
-```
+Suggestions and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up, test and send a change.
 
 ## Licence
 
