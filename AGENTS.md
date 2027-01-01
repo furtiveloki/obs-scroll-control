@@ -24,6 +24,7 @@ Details:
 
 - The tests use a stand-in for OBS, so they don't need OBS. They can't check how it looks: anything that changes the drawing needs a look in OBS.
 - Use LuaJIT to run the tests, because OBS does. Newer versions of Lua differ: `unpack`, for example, is not a global there.
+- The `pre-push` hook runs the tests and both linters on the working folder, and blocks the push if any fail or a tool is missing.
 - `.luacheckrc` lists the globals OBS provides or calls. If the script defines another OBS function, such as `script_tick`, add it there.
 
 ## Must follow

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Run the same checks as CI, and block the push if any fail. They check the files
+# in the working folder, so commit or stash other changes first.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+failed=0
+
+check() {
+  command -v "$1" >/dev/null 2>&1 || { echo "pre-push: $1 not installed; see CONTRIBUTING.md" >&2; failed=1; return; }
+  "$@" || { echo "pre-push: failed: $*" >&2; failed=1; }
+}
+
+check luajit tests/test_teleprompter.lua
+check luacheck .
+check rumdl check .
+
+[ "$failed" -eq 0 ] || echo "pre-push: push blocked" >&2
+exit "$failed"
