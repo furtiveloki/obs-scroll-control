@@ -96,6 +96,8 @@ Check that `teleprompter.lua` is listed in `Tools > Scripts`, and look for error
 
 The source's settings can be read and changed through OBS's built-in websocket server, using `GetInputSettings` and `SetInputSettings`. The most useful are `speed`, `paused` and `show_speed`. To jump back or return to the top, use `TriggerHotkeyByName` with `teleprompter_back` or `teleprompter_top`.
 
+To scroll by hand, change `scroll_by`, which isn't shown in the source's properties. It's a running total of lines, and the text moves by the difference each time it changes. For example, changing it from 5 to 7 moves forward about two lines, and changing it back to 5 returns to where you were. Scrolling back stops at the top. It works whether or not the teleprompter is paused.
+
 ## Support
 
 [Open an issue](https://github.com/furtiveloki/obs-scroll-control/issues) to report a bug or suggest an improvement, or [join the Discord server](https://discord.gg/uXRb7ARDeM) to ask a question.

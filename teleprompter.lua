@@ -9,6 +9,7 @@ local obs = obslua
 local MAX_SPEED = 1000
 local SPEED_STEP = 10
 local JUMP_BACK_LINES = 3
+local MAX_SCROLL_BY = 1e6 -- lines
 local MIN_SIZE, MAX_SIZE = 100, 4096 -- FreeType text ignores widths under 100
 local TINT = 0.08 -- how much of the text colour goes into a suggested background
 
@@ -35,6 +36,12 @@ local function advance(offset, distance, text_height, loop)
     offset = offset + distance
     if loop then return offset % text_height end
     return math.min(offset, text_height)
+end
+
+-- Going back stops at the top, even when the text loops
+local function move_by_lines(prompter, lines)
+    local distance = math.max(-prompter.offset, lines * prompter.line_height)
+    prompter.offset = advance(prompter.offset, distance, obs.obs_source_get_height(prompter.text), prompter.loop)
 end
 
 -- === COLOURS ===
@@ -159,6 +166,23 @@ local function read_line_height(settings)
     return size
 end
 
+-- How many lines other programs have scrolled by hand in total. It's a running
+-- total because OBS can merge several quick changes into one update, which would
+-- lose some of them if each change was only the latest step.
+local function read_scroll_by(settings)
+    local total = obs.obs_data_get_double(settings, "scroll_by")
+    if total ~= total then return 0 end -- not a number
+    return limit(total, -MAX_SCROLL_BY, MAX_SCROLL_BY)
+end
+
+local function scroll_by_hand(prompter, settings)
+    local total = read_scroll_by(settings)
+    local lines = total - prompter.scroll_by
+    prompter.scroll_by = total
+    -- The Defaults button clears the total, which isn't a request to scroll
+    if lines ~= 0 and obs.obs_data_has_user_value(settings, "scroll_by") then move_by_lines(prompter, lines) end
+end
+
 local function read_settings(prompter, settings)
     prompter.speed = limit_speed(obs.obs_data_get_double(settings, "speed"))
     prompter.paused = obs.obs_data_get_bool(settings, "paused")
@@ -241,7 +265,7 @@ info.get_properties = function(prompter)
 end
 
 info.create = function(settings, source)
-    local prompter = { source = source, offset = 0 }
+    local prompter = { source = source, offset = 0, scroll_by = read_scroll_by(settings) }
     read_settings(prompter, settings)
     local text, key = text_settings(settings, prompter.text_width)
     prompter.text = obs.obs_source_create_private("text_ft2_source_v2", "Teleprompter text", text)
@@ -275,6 +299,7 @@ end
 info.update = function(prompter, settings)
     local old_file = prompter.file
     read_settings(prompter, settings)
+    scroll_by_hand(prompter, settings)
     if prompter.file ~= old_file then prompter.offset = 0 end
 
     local text, key = text_settings(settings, prompter.text_width)
@@ -397,9 +422,7 @@ local hotkeys = {
         for prompter in pairs(prompters) do prompter.offset = 0 end
     end },
     { name = "teleprompter_back", label = "Teleprompter: Jump Back", press = function()
-        for prompter in pairs(prompters) do
-            prompter.offset = math.max(0, prompter.offset - JUMP_BACK_LINES * prompter.line_height)
-        end
+        for prompter in pairs(prompters) do move_by_lines(prompter, -JUMP_BACK_LINES) end
     end },
     { name = "teleprompter_show_speed", label = "Teleprompter: Show or Hide Speed", press = function()
         change_settings(function(settings)
