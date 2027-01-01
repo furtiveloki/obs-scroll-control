@@ -91,17 +91,21 @@ local function text_settings(settings, width)
     local text = obs.obs_data_create()
     local font = obs.obs_data_get_obj(settings, "font")
     local color = obs.obs_data_get_int(settings, "color")
+    local file = obs.obs_data_get_string(settings, "file")
     obs.obs_data_set_obj(text, "font", font)
     obs.obs_data_set_int(text, "color1", color)
     obs.obs_data_set_int(text, "color2", color)
     obs.obs_data_set_int(text, "custom_width", width)
     obs.obs_data_set_bool(text, "word_wrap", true)
-    obs.obs_data_set_bool(text, "from_file", true)
-    obs.obs_data_set_string(text, "text_file", obs.obs_data_get_string(settings, "file"))
+    -- Without a file, show a space, because OBS logs a warning if it's asked to
+    -- open a file with no name
+    obs.obs_data_set_bool(text, "from_file", file ~= "")
+    obs.obs_data_set_string(text, "text_file", file)
+    obs.obs_data_set_string(text, "text", " ")
 
     -- Identifies these settings, so the text is only reloaded when they change
     local key = table.concat({
-        obs.obs_data_get_string(settings, "file"), color, width, obs.obs_data_get_json(font),
+        file, color, width, obs.obs_data_get_json(font),
     }, "\n")
     obs.obs_data_release(font)
     return text, key

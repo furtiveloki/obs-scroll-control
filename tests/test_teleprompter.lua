@@ -286,6 +286,17 @@ local tests = {
         equal(t.child.settings.word_wrap, true)
         t.close()
     end },
+    { "doesn't ask OBS to open a file until one is chosen", function()
+        local t = setup()
+        equal(t.child.settings.from_file, false)
+        t.change({ file = "C:/script.txt" })
+        equal(t.child.settings.from_file, true)
+        equal(t.child.settings.text_file, "C:/script.txt")
+        t.change({ file = "" })
+        equal(t.child.settings.from_file, false)
+        equal(t.child.settings.text, " ")
+        t.close()
+    end },
     { "changing the speed doesn't reload the text", function()
         local t = setup({ file = "words.txt" })
         t.press("teleprompter_faster")
