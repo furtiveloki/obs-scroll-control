@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/*.p12)",
+      "Read(**/*.pfx)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)"
+    ]
+  },
+  "extraKnownMarketplaces": {
+    "furtiveloki-standards": {
+      "source": { "source": "github", "repo": "furtiveloki/engineering-standards" }
+    }
+  },
+  "enabledPlugins": {
+    "engineering-standards@furtiveloki-standards": true
+  }
+}
