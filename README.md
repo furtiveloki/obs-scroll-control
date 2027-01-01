@@ -9,6 +9,8 @@ https://github.com/user-attachments/assets/134145ae-882b-4508-beda-d939d56ea1e0
 
 <!-- markdownlint-enable MD034 -->
 
+This video shows an earlier version. The setup and settings have changed since then, and are shown below.
+
 ## Requirements
 
 [OBS Studio](https://obsproject.com/). There's nothing else to install, because OBS runs Lua scripts itself.
@@ -25,6 +27,8 @@ Tested with OBS 33.0.3 on Windows 11. It only uses features that OBS has on Wind
 ### 1. Add the teleprompter
 
 In your scene, click **+** under Sources, choose **Teleprompter**, and pick your text file. When you edit and save the file, the text updates by itself.
+
+![The Teleprompter properties window, with a preview of the text above its settings](assets/teleprompter-properties.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -43,7 +47,9 @@ In your scene, click **+** under Sources, choose **Teleprompter**, and pick your
 
 ### 2. Set the hotkeys
 
-Go to `File > Settings > Hotkeys` and choose keys for these actions. They have no keys assigned by default.
+Go to `File > Settings > Hotkeys` and choose keys for these actions. They have no keys assigned by default, so the ones in this picture are only examples.
+
+![The six Teleprompter hotkeys in the OBS settings window](assets/teleprompter-hotkeys.png)
 
 | Hotkey | What it does |
 | --- | --- |
