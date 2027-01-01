@@ -1,5 +1,5 @@
 -- Adds a Teleprompter source to OBS: text from a file that scrolls, controlled
--- by hotkeys. PROTOTYPE.
+-- by hotkeys.
 --
 -- The speed and paused state are kept in the source's own settings, so other
 -- programs can read and change them through OBS's websocket server.
