@@ -83,7 +83,7 @@ local function suggest_background(text_color)
     return join_color(contrast(text, dark) >= contrast(text, light) and dark or light)
 end
 
--- === THE TELEPROMPTER SOURCE ===
+-- === SOURCE: READING SETTINGS ===
 
 -- OBS's FreeType text source works on Windows, macOS and Linux. It also
 -- reloads the file by itself when the file changes.
@@ -111,7 +111,8 @@ local function text_settings(settings, width)
     return text, key
 end
 
--- The small overlay that shows the speed, in the same typeface and colour
+-- The small overlay that shows the speed, in the same typeface and colour. Like
+-- text_settings, this also returns a key that changes when the settings do.
 local function label_settings(settings, speed)
     local label = obs.obs_data_create()
     local font = obs.obs_data_get_obj(settings, "font")
@@ -202,6 +203,16 @@ local function read_settings(prompter, settings)
     prompter.line_height = read_line_height(settings)
 end
 
+-- === SOURCE: DEFAULTS AND PROPERTIES ===
+
+-- Describes the source to OBS, which calls the functions added to it below:
+--   get_defaults: to set the values used for settings the user hasn't changed
+--   get_properties: to build the properties window
+--   create, destroy: when a Teleprompter source is added or loaded, and removed
+--   update: when its settings change, whether by the user, a hotkey or another program
+--   video_tick: once a frame, to move the text
+--   video_render: whenever the source needs drawing
+-- What create returns (the prompter) is passed to the others, except get_defaults.
 local info = {
     id = "furtiveloki_teleprompter",
     type = obs.OBS_SOURCE_TYPE_INPUT,
@@ -268,6 +279,17 @@ info.get_properties = function(prompter)
     return props
 end
 
+-- === SOURCE: CREATING AND UPDATING ===
+
+-- A prompter holds everything about one Teleprompter source:
+--   source: the OBS source itself
+--   offset: the scroll position, in pixels from the top of the text
+--   scroll_by: the last running total read from the settings, in lines
+--   text, label, label_box: private OBS sources for the text, the speed and its box
+--   text_key, label_key: identify the settings last given to text and label
+--   texrender: the texture it's drawn into, created the first time it's drawn
+-- read_settings adds the rest, which are copies of the user's settings or worked
+-- out from them.
 info.create = function(settings, source)
     local prompter = { source = source, offset = 0, scroll_by = read_scroll_by(settings) }
     read_settings(prompter, settings)
@@ -326,6 +348,8 @@ end
 
 info.get_width = function(prompter) return prompter.width end
 info.get_height = function(prompter) return prompter.height end
+
+-- === SOURCE: MOVING AND DRAWING ===
 
 info.video_tick = function(prompter, seconds)
     local distance = prompter.paused and 0 or prompter.speed * seconds
