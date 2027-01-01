@@ -53,6 +53,7 @@ Details:
 - Release everything you get from OBS: each `obs_data_create`, `obs_data_get_obj` and `obs_source_get_settings` needs its release. Lua doesn't free them.
 - Use only sources and functions that OBS has on Windows, macOS and Linux. That's why the text uses the FreeType source, not GDI+.
 - Draw only the visible part of the text. Drawing all of it would limit its length, because graphics cards limit a texture's height.
+- Reload the text only when its settings change. OBS's text source gets much slower as the text gets longer, and the picture freezes while it works.
 - Limit every number read from the settings, because other programs can set them to anything.
 - When the script uses a new OBS function, add it to the stand-in in `tests/test_teleprompter.lua`, and check how it behaves in the [OBS scripting docs](https://docs.obsproject.com/scripting) first.
 - Comments explain why, not what.

@@ -88,6 +88,12 @@ You no longer need Python for this. The Python script is still available from [v
 - Check that the right **Text file** is chosen.
 - If accents or curly quotes look wrong, save the file as UTF-8.
 
+### OBS freezes when I choose a text file
+
+The file is probably very long. OBS takes about four times as long to lay out text that's twice the length, and the picture freezes while it does. A talk of an hour or less should be fine, but a file of 190,000 characters froze OBS for 13 seconds. It happens again each time the file is saved.
+
+Split a long script into several files, and don't edit a long one while you're recording.
+
 ### Teleprompter isn't in the list of sources
 
 Check that `teleprompter.lua` is listed in `Tools > Scripts`, and look for errors in **Script Log**.
